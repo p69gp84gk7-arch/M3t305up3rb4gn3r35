@@ -43,10 +43,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .upd-btn:disabled{opacity:.6}
 #appVersion{display:block;margin-top:4px}
 #status.err{color:var(--bad)}
-.alts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.alts button{min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:6px 2px;line-height:1.15}
-.alts button b{display:block;font-size:1.1rem}
-.alts button small{display:block;color:var(--muted);font-size:.7rem;margin-top:2px}
+.alts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.alts button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:3px 1px;line-height:1.1}
+.alts button b{display:block;font-size:.95rem}
+.alts button small{display:block;color:var(--muted);font-size:.62rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){ .alts button b{font-size:.84rem} .alts{gap:3px} }
 .alts button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .alts button[aria-pressed="true"] small{color:var(--accent-ink)}
 details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px;min-height:32px}
@@ -275,7 +276,9 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
   .calc-row{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:18px;align-items:center;margin-top:8px}
   .calc-row .status-row{align-items:center}
   .calc-row #status{margin-top:0}
-  .alts{grid-template-columns:repeat(6,1fr)}
+  .alts button{min-height:44px}
+  .alts button b{font-size:1.05rem}
+  .alts button small{font-size:.7rem}
   #windows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #windows .win{margin:0}
   .links{grid-template-columns:repeat(4,1fr)}
@@ -761,12 +764,13 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 /* ---------- Configuration ---------- */
 const ALTS = [
   // 1450 m : point provisoire (le plus proche du plateau à ~1450 m sur le relief), à confirmer.
-  {alt:1450, lat:42.7556, lon:0.5747, name:"bas de station"},
-  {alt:1800, lat:42.7576, lon:0.5747, name:"plateau"},
-  {alt:1900, lat:42.7530, lon:0.5650, name:"booster"},
-  {alt:2000, lat:42.7480, lon:0.5560, name:""},
-  {alt:2100, lat:42.7440, lon:0.5480, name:"haut de station"},
-  {alt:2200, lat:42.7395, lon:0.5410, name:""}
+  // short : nom court affiché sur les boutons d'altitude
+  {alt:1450, lat:42.7556, lon:0.5747, name:"bas de station", short:"bas"},
+  {alt:1800, lat:42.7576, lon:0.5747, name:"plateau", short:"plateau"},
+  {alt:1900, lat:42.7530, lon:0.5650, name:"booster", short:"booster"},
+  {alt:2000, lat:42.7480, lon:0.5560, name:"", short:""},
+  {alt:2100, lat:42.7440, lon:0.5480, name:"haut de station", short:"haut"},
+  {alt:2200, lat:42.7395, lon:0.5410, name:"", short:""}
 ];
 const ENS_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
 const DET_API = "https://api.open-meteo.com/v1/forecast";
@@ -1463,7 +1467,9 @@ function showCalInfo(di, ai){
 /* ---------- Affichage ---------- */
 function renderAlts(){
   const box = document.getElementById("alts");
-  box.innerHTML = ALTS.map((a, i) => `<button type="button" data-alt="${i}" aria-pressed="${i === selAlt}"><b>${a.alt}</b><small>${a.name || "m"}</small></button>`).join("");
+  box.style.gridTemplateColumns = `repeat(${ALTS.length}, minmax(0, 1fr))`;   // une seule ligne de boutons
+  box.innerHTML = ALTS.map((a, i) => `<button type="button" data-alt="${i}" aria-pressed="${i === selAlt}" title="${a.alt} m${a.name ? " · " + a.name : ""}"` +
+    ` aria-label="${a.alt} mètres${a.name ? ", " + a.name : ""}"><b>${a.alt}</b><small>${a.short || "m"}</small></button>`).join("");
 }
 function render(){
   renderAlts(); renderModelPicker(); renderLinks();

@@ -43,6 +43,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .upd-btn:disabled{opacity:.6}
 #appVersion{display:block;margin-top:4px}
 #status.err{color:var(--bad)}
+.dom-ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0 2px;padding:3px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.dom-ctl button{min-height:36px;border-radius:9px;border:0;background:none;font-weight:600;font-size:.95rem;color:var(--ink2)}
+.dom-ctl button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+@media (min-width:700px){ .dom-ctl{max-width:420px} }
 .alts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .alts button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:3px 1px;line-height:1.1}
 .alts button b{display:block;font-size:.95rem}
@@ -373,7 +377,8 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
     <h1><svg id="logo" class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><defs><linearGradient id="nsbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6cb8"/><stop offset="1" stop-color="#0f2236"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#nsbg)"/><g fill="#eef5fd"><circle cx="22" cy="30" r="8"/><circle cx="32.5" cy="23.5" r="11"/><circle cx="43" cy="29.5" r="8.5"/><rect x="14" y="27" width="37.5" height="11" rx="5.5"/></g><path d="M32 45.5L32.0 33.0M32.0 37.8L35.3 34.5M32.0 37.8L28.7 34.5M32 45.5L21.2 39.2M25.3 41.6L24.1 37.2M25.3 41.6L20.8 42.8M32 45.5L21.2 51.8M25.3 49.4L20.8 48.2M25.3 49.4L24.1 53.8M32 45.5L32.0 58.0M32.0 53.2L28.7 56.5M32.0 53.2L35.3 56.5M32 45.5L42.8 51.8M38.7 49.4L39.9 53.8M38.7 49.4L43.2 48.2M32 45.5L42.8 39.2M38.7 41.6L43.2 42.8M38.7 41.6L39.9 37.2" fill="none" stroke="#0f2236" stroke-width="6" stroke-linecap="round"/><path d="M32 45.5L32.0 33.0M32.0 37.8L35.3 34.5M32.0 37.8L28.7 34.5M32 45.5L21.2 39.2M25.3 41.6L24.1 37.2M25.3 41.6L20.8 42.8M32 45.5L21.2 51.8M25.3 49.4L20.8 48.2M25.3 49.4L24.1 53.8M32 45.5L32.0 58.0M32.0 53.2L28.7 56.5M32.0 53.2L35.3 56.5M32 45.5L42.8 51.8M38.7 49.4L39.9 53.8M38.7 49.4L43.2 48.2M32 45.5L42.8 39.2M38.7 41.6L43.2 42.8M38.7 41.6L39.9 37.2" fill="none" stroke="#a9d4ff" stroke-width="2.6" stroke-linecap="round"/></svg><span>Neige SB</span></h1>
     <button type="button" id="btnMode" class="mode-btn" aria-pressed="false">Mode simple</button>
   </div>
-  <p class="sub">Quand démarrer la production de neige à Superbagnères</p>
+  <div class="dom-ctl" id="domCtl" role="group" aria-label="Domaine skiable"></div>
+  <p class="sub" id="subTitle">Quand démarrer la production de neige à Superbagnères</p>
 
   <div class="calc-row">
     <button id="btnCalc" type="button">Calculer</button>
@@ -412,7 +417,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
     <div class="res hidden">
       <div id="basis" class="small ink2"></div>
       <section id="secDays">
-        <h2>Jour par jour — 1450, 1800 et 2000 m <button type="button" class="info" data-info="jours" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <h2>Jour par jour — <span class="diagAlts">1450, 1800 et 2000 m</span> <button type="button" class="info" data-info="jours" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="small muted" style="margin-bottom:8px">Chances d'avoir au moins 4 h de production dans la journée, et heures
           théoriques de démarrage → arrêt (dernière heure où la majorité des scénarios dit oui).</div>
         <div class="days" id="days"></div>
@@ -761,17 +766,65 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 <script>
 "use strict";
 
+/* ---------- Domaines skiables ---------- */
+// Tout ce qui dépend de la station est ici. Le domaine choisi est gardé dans le téléphone ; en changer recharge la page.
+const DOMAINS = {
+  sb: {
+    id:"sb", name:"Superbagnères", a:"à Superbagnères",
+    // short : nom court affiché sur les boutons d'altitude. 1450 m : point provisoire, à confirmer.
+    alts: [
+      {alt:1450, lat:42.7556, lon:0.5747, name:"bas de station", short:"bas"},
+      {alt:1800, lat:42.7576, lon:0.5747, name:"plateau", short:"plateau"},
+      {alt:1900, lat:42.7530, lon:0.5650, name:"booster", short:"booster"},
+      {alt:2000, lat:42.7480, lon:0.5560, name:"", short:""},
+      {alt:2100, lat:42.7440, lon:0.5480, name:"haut de station", short:"haut"},
+      {alt:2200, lat:42.7395, lon:0.5410, name:"", short:""}
+    ],
+    ref:1800, diag:[2000, 1800, 1450],
+    simAlts: [{alt:2100, name:"haut de station"}, {alt:1800, name:"plateau"}, {alt:1450, name:"bas de station"}, {alt:650, name:"vallée (Luchon)"}],
+    inv: [
+      {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"}, {lat:42.7780, lon:0.5850, name:"bas de pente"},
+      {lat:42.7556, lon:0.5747, name:"bas de station"}, {lat:42.7576, lon:0.5747, name:"plateau"}, {lat:42.7395, lon:0.5410, name:"haut de station"}
+    ],
+    sun:[42.7676, 0.5640], canons:true,
+    // Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001) ; adresses vérifiées le 22/11/2026
+    mf:{t:"Montagne Superbagnères 1800 m", u:"https://meteofrance.com/meteo-montagne/superbagneres-1800m/314701"},
+    mc:{pt:"lon=0.577&lat=42.768&ville=Luchon-Superbagneres", page:"40001/luchon_superbagneres"},
+    sf:{id:"Superbagneres", mid:1700, top:2100}
+  },
+  mo: {
+    id:"mo", name:"Le Mourtis", a:"au Mourtis",
+    // Points sur la ligne de pente principale, de la base (≈ 1380 m) au sommet (≈ 1800 m), placés sur le relief Copernicus 90 m
+    // autour des coordonnées de Snow-forecast (42,91 N, 0,75 E ; base 1380, milieu 1590, haut 1800 m). À confirmer sur place.
+    alts: [
+      {alt:1380, lat:42.9116, lon:0.7640, name:"bas de station", short:"bas"},
+      {alt:1500, lat:42.9081, lon:0.7667, name:"", short:""},
+      {alt:1600, lat:42.9065, lon:0.7682, name:"milieu", short:"milieu"},
+      {alt:1700, lat:42.9022, lon:0.7723, name:"", short:""},
+      {alt:1800, lat:42.8988, lon:0.7756, name:"haut de station", short:"haut"}
+    ],
+    ref:1600, diag:[1800, 1600, 1380],
+    simAlts: [{alt:1800, name:"haut de station"}, {alt:1600, name:"milieu"}, {alt:1380, name:"bas de station"}, {alt:520, name:"vallée (Saint-Béat)"}],
+    inv: [
+      {lat:42.9100, lon:0.7000, name:"vallée (Saint-Béat)"}, {lat:42.9100, lon:0.7300, name:"bas de pente"},
+      {lat:42.9116, lon:0.7640, name:"bas de station"}, {lat:42.9065, lon:0.7682, name:"milieu"}, {lat:42.8988, lon:0.7756, name:"haut de station"}
+    ],
+    sun:[42.9060, 0.7690], canons:false,
+    mf:{t:"Montagne Le Mourtis", u:"https://meteofrance.com/meteo-montagne/le-mourtis/313421"},
+    mc:{pt:"lon=0.769&lat=42.906&ville=Le-Mourtis", page:null},
+    sf:{id:"Le-Mourtis", mid:1500, top:1700}
+  }
+};
+const STORE_DOMAIN = "neigeSB.domaine";
+const DOM = (() => { let id = null;
+  try{ const q = new URLSearchParams(location.search).get("domaine"); if(q && DOMAINS[q]){ id = q; localStorage.setItem(STORE_DOMAIN, JSON.stringify(q)); } }catch(e){}
+  if(!id){ try{ id = JSON.parse(localStorage.getItem(STORE_DOMAIN)); }catch(e){} }
+  return DOMAINS[id] || DOMAINS.sb; })();
+// clé de stockage propre au domaine (Superbagnères garde ses anciennes clés)
+function domKey(k){ return DOM.id === "sb" ? k : k + "." + DOM.id; }
+
 /* ---------- Configuration ---------- */
-const ALTS = [
-  // 1450 m : point provisoire (le plus proche du plateau à ~1450 m sur le relief), à confirmer.
-  // short : nom court affiché sur les boutons d'altitude
-  {alt:1450, lat:42.7556, lon:0.5747, name:"bas de station", short:"bas"},
-  {alt:1800, lat:42.7576, lon:0.5747, name:"plateau", short:"plateau"},
-  {alt:1900, lat:42.7530, lon:0.5650, name:"booster", short:"booster"},
-  {alt:2000, lat:42.7480, lon:0.5560, name:"", short:""},
-  {alt:2100, lat:42.7440, lon:0.5480, name:"haut de station", short:"haut"},
-  {alt:2200, lat:42.7395, lon:0.5410, name:"", short:""}
-];
+const ALTS = DOM.alts;
 const ENS_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
 const DET_API = "https://api.open-meteo.com/v1/forecast";
 const VARS = "temperature_2m,relative_humidity_2m,wind_speed_10m";
@@ -820,8 +873,8 @@ const PRESETS = [
   {label:"Tous", keys: ALL_KEYS},
   {label:"Aucun", keys: []}
 ];
-const STORE_ALT = "neigeSB.alt";   // altitude choisie, en mètres
-const REF_ALT = 1800;               // point de contrôle des modèles (plateau)
+const STORE_ALT = domKey("neigeSB.alt");   // altitude choisie, en mètres
+const REF_ALT = DOM.ref;                    // point de contrôle des modèles
 
 /* ---------- Stockage local (réglages) ---------- */
 function loadJSON(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
@@ -1014,13 +1067,7 @@ const INV_LEVEL_MIN = 1200;   // niveaux de pression plus bas ignorés pour le g
 /* ---------- Inversions prévues : vallée ↔ station, sans correction d'altitude (AROME HD) ---------- */
 // Points du modèle le plus fin, tels quels (« elevation=nan » : pas de correction d'altitude, relief du modèle).
 // Entre ces points, les écarts de température sont ceux que le modèle calcule vraiment : inversions comprises.
-const INV_PTS = [
-  {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"},
-  {lat:42.7780, lon:0.5850, name:"bas de pente"},
-  {lat:42.7556, lon:0.5747, name:"bas de station"},
-  {lat:42.7576, lon:0.5747, name:"plateau"},
-  {lat:42.7395, lon:0.5410, name:"haut de station"}
-];
+const INV_PTS = DOM.inv;
 const INV_MODELS = [{id:"meteofrance_arome_france_hd", label:"AROME HD (1,3 km)"}, {id:"meteofrance_arome_france", label:"AROME (2,5 km)"}];
 const INV_STEP = 0.5;   // °C : une hausse de température d'au moins 0,5 °C en montant = inversion
 let invData = null;     // {label, pts:[{elev, name}], byKey: Map(heure → {T:[], RH:[]})}
@@ -1054,7 +1101,7 @@ async function fetchInv(){
 function invAt(i){
   const r = invData && axis[i] ? invData.byKey.get(axis[i]) : null;
   if(!r) return null;
-  const P = invData.pts, st = P.reduce((b, p, k) => Math.abs(p.elev - 1800) < Math.abs(P[b].elev - 1800) ? k : b, 0);
+  const P = invData.pts, st = P.reduce((b, p, k) => Math.abs(p.elev - REF_ALT) < Math.abs(P[b].elev - REF_ALT) ? k : b, 0);
   let up = 0, top = null;
   for(let a = 0; a < P.length; a++) for(let b = a + 1; b < P.length; b++){ const d = r.T[b] - r.T[a]; if(d > up){ up = d; top = P[b].elev; } }
   const G = (r.T[st] - r.T[0]) / (P[st].elev - P[0].elev) * 100;
@@ -1113,7 +1160,7 @@ async function calculate(){
     const m = r.value;
     if(j.kind === "iso"){
       if(m.time.some((t, k) => t >= nowKey && m.iso0[k] != null)) isoOk.push(m);
-      else miss.push({label:m.label, kind:"iso", id:m.id, reason:"pas de températures en altitude pour Superbagnères"});
+      else miss.push({label:m.label, kind:"iso", id:m.id, reason:"pas de températures en altitude pour " + DOM.name});
       return;
     }
     // Garde le modèle seulement s'il renvoie des données au point 1800 m
@@ -1123,7 +1170,7 @@ async function calculate(){
       if(t < nowKey) return;
       if(p0.members.some(mb => mb.tw[k] != null && mb.w[k] != null)){ n++; last = t; }
     });
-    if(!n){ miss.push({label:m.label, kind:j.kind, id:m.id, reason:"pas de données pour Superbagnères"}); return; }
+    if(!n){ miss.push({label:m.label, kind:j.kind, id:m.id, reason:"pas de données pour " + DOM.name}); return; }
     m.validHours = n; m.lastTime = last;
     ok.push(m);
   });
@@ -1333,21 +1380,20 @@ function fineStart(r, w){
 }
 
 /* ---------- Liens vers les autres sites météo ---------- */
-// adresses vérifiées le 22/11/2026. Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001).
-const MC_PT = "lon=0.577&lat=42.768&ville=Luchon-Superbagneres";
+const MC_PT = DOM.mc.pt;
 function siteLinks(){
   const A = ALTS[selAlt];
   const mb = (page) => `https://www.meteoblue.com/fr/meteo/${page}/${A.lat.toFixed(3)}N${A.lon.toFixed(3)}E${A.alt}_Europe%2FParis`;
-  const sf = A.alt < 1700 ? ["bot", "bas"] : A.alt < 2100 ? ["mid", "milieu"] : ["top", "haut"];
+  const sf = A.alt < DOM.sf.mid ? ["bot", "bas"] : A.alt < DOM.sf.top ? ["mid", "milieu"] : ["top", "haut"];
   return [
-    {site:"Météo-France", t:"Montagne Superbagnères 1800 m", u:"https://meteofrance.com/meteo-montagne/superbagneres-1800m/314701"},
+    {site:"Météo-France", t:DOM.mf.t, u:DOM.mf.u},
     {site:"Meteociel", t:"Diagramme GFS : 30 scénarios", u:"https://www.meteociel.fr/cartes_obs/gens_display.php?ext=1&" + MC_PT},
     {site:"Meteociel", t:"Diagramme AROME ensemble", u:"https://www.meteociel.fr/cartes_obs/pearome_display.php?" + MC_PT},
-    {site:"Meteociel", t:"AROME heure par heure", u:"https://www.meteociel.fr/previsions-arome-1h/40001/luchon_superbagneres.htm"},
+    ...(DOM.mc.page ? [{site:"Meteociel", t:"AROME heure par heure", u:`https://www.meteociel.fr/previsions-arome-1h/${DOM.mc.page}.htm`}] : []),
     {site:"Meteoblue", t:`Semaine à ${A.alt} m`, u:mb("semaine")},
     {site:"Meteoblue", t:`Comparaison des modèles à ${A.alt} m`, u:mb("prevision/multimodel")},
-    {site:"Snow-forecast", t:`Superbagnères, ${sf[1]} de station`, u:`https://www.snow-forecast.com/resorts/Superbagneres/6day/${sf[0]}`},
-    {site:"Meteociel", t:"Tendances à 10 jours", u:"https://www.meteociel.fr/tendances/40001/luchon_superbagneres.htm"}
+    {site:"Snow-forecast", t:`${DOM.name}, ${sf[1]} de station`, u:`https://www.snow-forecast.com/resorts/${DOM.sf.id}/6day/${sf[0]}`},
+    ...(DOM.mc.page ? [{site:"Meteociel", t:"Tendances à 10 jours", u:`https://www.meteociel.fr/tendances/${DOM.mc.page}.htm`}] : [])
   ];
 }
 function renderLinks(){
@@ -1486,7 +1532,7 @@ function render(){
 }
 
 /* Jour par jour : schéma de la pente avec 3 altitudes */
-const DIAG_ALTS = [2000, 1800, 1450];   // du haut vers le bas
+const DIAG_ALTS = DOM.diag;   // du haut vers le bas
 /* ---------- Mode simplifié ---------- */
 const STORE_MODE = "neigeSB.mode";
 const ANS_OUI = 0.7, ANS_PE = 0.4;   // chances d'au moins 4 h dans la journée : OUI dès 70 %, PEUT-ÊTRE dès 40 %
@@ -1927,13 +1973,9 @@ function showSpag(i){
 }
 
 /* ---------- Simulateur de température humide ---------- */
-const STORE_SIMU = "neigeSB.simulateur", SIM_REF = 1800;
-const SIM_ALTS = [
-  {alt:2100, name:"haut de station"},
-  {alt:1800, name:"plateau"},
-  {alt:1450, name:"bas de station"},
-  {alt:650,  name:"vallée (Luchon)"}
-];
+const STORE_SIMU = domKey("neigeSB.simulateur"), SIM_REF = DOM.ref;
+const SIM_ALTS = DOM.simAlts;   // du haut vers le bas, la vallée en dernier
+const SIM_VALLEY = SIM_ALTS[SIM_ALTS.length - 1].alt, SIM_TOP = SIM_ALTS[0].alt;
 // Gradient automatique (°C / 100 m) selon la température et l'hygrométrie :
 // air saturé → gradient adiabatique humide (calculé, ≈ −0,6 vers 0 °C, plus fort par grand froid) ;
 // air sec → vers le gradient adiabatique sec (−0,98) ; entre les deux, moyenne pondérée par l'hygrométrie.
@@ -1945,7 +1987,7 @@ function moistLapse(T, P){
 function autoGradient(T, RH, P){ const w = Math.min(Math.max(RH, 0), 100) / 100; return (1 - w) * G_DRY + w * moistLapse(T, P); }
 // src : "auto" = calculé selon température et hygrométrie ; "prevu" = repris des prévisions (peut être une inversion)
 const sim = {T:0, RH:60, G:-0.65, src:"auto", Gfc:null, mode:"eau", ref:SIM_REF,
-  two:false, alt2:1450, T2:0, RH2:85, rh2:false};   // 2e mesure (inversion) : air (et hygrométrie si mesurée) à une autre altitude   // ref : altitude où l'air et l'hygrométrie sont réglés   // mode : "eau" = même quantité d'eau dans l'air, "rh" = même hygrométrie partout
+  two:false, alt2:SIM_ALTS[2].alt, T2:0, RH2:85, rh2:false};   // 2e mesure (inversion) : air (et hygrométrie si mesurée) à une autre altitude   // ref : altitude où l'air et l'hygrométrie sont réglés   // mode : "eau" = même quantité d'eau dans l'air, "rh" = même hygrométrie partout
 (function(){ const v = loadJSON(STORE_SIMU); if(v && typeof v === "object"){
   if(isFinite(v.T)) sim.T = +v.T; if(isFinite(v.RH)) sim.RH = +v.RH; if(v.src === "prevu" && isFinite(v.Gfc)){ sim.src = "prevu"; sim.Gfc = +v.Gfc; } if(v.mode === "rh" || v.mode === "eau") sim.mode = v.mode;
   if(SIM_ALTS.some(a => a.alt === v.ref)) sim.ref = v.ref;
@@ -1953,7 +1995,7 @@ const sim = {T:0, RH:60, G:-0.65, src:"auto", Gfc:null, mode:"eau", ref:SIM_REF,
   if(isFinite(v.T2)) sim.T2 = +v.T2; if(isFinite(v.RH2)) sim.RH2 = +v.RH2; sim.rh2 = v.rh2 === true; } })();
 function simClamp(){ sim.T = Math.round(Math.min(30, Math.max(-30, sim.T)) * 2) / 2; sim.RH = Math.round(Math.min(100, Math.max(0, sim.RH)));
   sim.T2 = Math.round(Math.min(30, Math.max(-30, sim.T2)) * 2) / 2; sim.RH2 = Math.round(Math.min(100, Math.max(0, sim.RH2)));
-  if(sim.alt2 === sim.ref) sim.alt2 = sim.ref === 1450 ? 1800 : 1450;
+  if(sim.alt2 === sim.ref) sim.alt2 = sim.ref === SIM_ALTS[2].alt ? SIM_ALTS[1].alt : SIM_ALTS[2].alt;
   sim.G = sim.src === "prevu" && sim.Gfc != null ? sim.Gfc : autoGradient(sim.T, sim.RH, pressureAt(sim.ref)); }
 function gradTxt(g){ return (g > 0 ? "+" : "") + num(g, 2) + "\u00a0°C / 100\u00a0m"; }
 // conditions à une altitude, à partir des réglages à 1800 m
@@ -2002,7 +2044,7 @@ function simAt(alt){
 /* ---------- Canons : démarrage de l'installation ---------- */
 // 203 canons numérotés (fichier canons.kmz fourni le 27/11/2026) : [numéro, latitude, longitude, altitude du terrain en m]
 // Altitudes : relief Copernicus 90 m (API elevation d'Open-Meteo), le fichier n'en contenait pas.
-const CANONS = [
+const CANONS_SB = [
   ["1",42.77006,0.56302,1436],
   ["2",42.77020,0.56386,1453],
   ["3",42.77015,0.56423,1452],
@@ -2210,13 +2252,15 @@ const CANONS = [
 // Relief autour de chaque canon (même ordre que CANONS), calculé sur le relief Copernicus GLO-90 (90 m) :
 // [pente en degrés, exposition en degrés (direction où la pente descend : 0 = nord, 90 = est, 180 = sud),
 //  hauteur de l'horizon (montagnes) tous les 10° d'azimut depuis le nord, 1 caractère par direction = degrés (0-9, A = 10, … z = 61)].
-const CAN_SUN = [[22,326,"3301369DEFHGFGJMOONMLJHJKLJGFDA88622"],[14,341,"320248CFGGHHFGJLMNNMJJGIJKIFEC987522"],[14,353,"32037BEGHGIHGGJLNNNMKJGIJKIFEB987522"],[16,350,"3225AEGHIHIHGGJLNNONKJGIJJIEEB887422"],[15,346,"326ADFGIIIIIHGJLNOOONKHIJJHEDB886412"],[18,350,"326ACEGHHIIHGGJMNOOOOLIHIIHEDA876312"],[13,356,"3379CEGGHIJHGHJMNPOOONKHIHGECA775312"],[15,8,"3369CEFGHIIHHHKNOQPPOPNKIHGECA765311"],[18,4,"3258BCEFHIIHGHLNOQPPPOOMIGGEB9765211"],[18,355,"2258ACEFHIIHGHLNPRQPPOOMJGGEB9664211"],[19,352,"2258ACEFHIIHHILOPSRQPONMKGGEA9654211"],[19,343,"2258ACEFHIIHHILOPQRQPNLKIGGEA8654211"],[18,338,"2358ACEGIIIHHILOPQSRPNLJHGFD98553211"],[19,338,"2257ACEGIIIHHIKOPQRRPNLIGGFD98553211"],[21,340,"22479BEGIIHHHILOQQRSQOLIFFFD97543211"],[21,347,"20369BEGHHHHGILOQQRRRPLIFFEC87542211"],[21,348,"20368BEGHHGGGILPRRRRRQMIFFEC87432211"],[21,340,"20369CFGHHHHHIKNQRRQQPNJFFDB86432211"],[18,322,"1247BEHIIIIIIIJLNPQPOMLIEECA75332211"],[18,301,"126AEGIJJJKJIIIKLMNNMKJGCECA65332211"],[20,283,"137BEHJKKKKJJHHHIJKKKIGEADB964222111"],[21,270,"148CFHJKLKKJIHFFGGGHHFEC9DB954221111"],[23,267,"148BEHJKLLKJHGEDDDEEEDCA9CA953221111"],[23,268,"126AEGIKLLKJIFDBBBCCCBA99CA853121111"],[23,278,"1026ADGIJKKJIFDAAAAAA999ABA743111111"],[24,284,"10269DGIKLLLKJHEB9999889ABA743121111"],[23,284,"00048BEGIJKKJIHEB8888889AB9642111111"],[21,288,"000158BDFHIIIHGEB8888888AA9632111111"],[19,294,"0000258BCEFGGGFDB87888889A8531111111"],[17,299,"00001579BCDEEDDCA8788888898521011101"],[14,299,"0000134679AAAA9976788888798421011101"],[19,329,"1136ADGHHHHHHIKMOQRQPNLIFECA75332111"],[18,322,"1048BEFGHHHHHIJLMNPPOMJHEDBA75322111"],[18,319,"1159CEFGHIIHIIJKLMNONMJGDDBA64221111"],[17,315,"1269CEFGHIIIIIJKLMMNMLJGDDB964221111"],[17,308,"1269BDEGHIIIIIIJKKLKKKIFCCA964211111"],[18,294,"0368ACEGHIIIIIIIIIIHGGFEABA853111111"],[20,293,"02468ACDFGHHIHHGFFEECBA98AA852111101"],[15,310,"001011346799ABBCBBAA9998799852011101"],[11,320,"000011112245677888789888679852011100"],[17,322,"0010113578ABCDEEEEDCCA9878A852011100"],[18,330,"00001124679BCDEFFGFEDBA878A852011100"],[12,342,"000011112212224566688887797420011001"],[19,347,"0000112122259DGHIHGECA78897321111001"],[21,335,"000011212369DFGHGGEB8878997421111001"],[20,318,"000011259BEGHJIHGEC98888997421111101"],[21,319,"00002127ADFHIJJHGEC98888A98431111111"],[20,322,"00002125ADFHIJIHGEB88888AA8431121111"],[16,322,"0000111123689AA987688888897420011001"],[18,305,"00001148ABCDDEDCA9788878897421011101"],[19,306,"00001148BEFFGFFECA788888998431111101"],[19,302,"00001259CEGHHGGEDA788888AA8531111111"],[18,303,"00002158BEGIIIHGDB788888AA8532121111"],[18,313,"10002125ADFHIHHFDA888888AA8542221111"],[22,324,"100021227CFHIIHGEB988898BA8542221111"],[27,334,"3301237BCFFHKNOPQQOMMKIKLMKIGEC88632"],[25,335,"3201236ACEHLOQRRQOPMMKIKLMKJIGC88632"],[20,334,"32002359BEIKNPPPPPPNNKJKLMLLKIFA8642"],[15,352,"32002358BEILNOPPPQPONKJLMNLLLKIE9642"],[11,6,"22002347BEHKMOPPQRPPOKJLMOMLLKJGC742"],[10,2,"22002347BFILNPPRSTQRPLKLMPONLKJHEA52"],[8,1,"22002347BFJLNPRTVTRRQMKMNOPNMKJHFB72"],[12,349,"22002348CGJMPTVWWUTTRNLMNPQQNMKIGD93"],[18,2,"22002237BFJNSUWWVTUURNLNOORQPNKIGC94"],[20,2,"21002237BFKPTVWVUUVUSOLNOOQRPNLIFC95"],[21,9,"210022269FKPRTTTTVWUSOLNOOQRPOKIEA74"],[18,8,"110022259FKOQRSTVXXVTOMNOOPQQOMIEA63"],[24,27,"110012258EJMOQRUXXXVSRQPOOPQRPMKFB73"],[25,42,"110012245AFJLMQUVVVTQNNNPOQRRQOKHC83"],[21,59,"1100121337CGIKPRSTSROLLNPPQRRSPMIE94"],[20,66,"1100121236BEGKOQRRRPNLMOPPRRRSQNJFA4"],[18,74,"1100111226ADGLOQRRRONLMOPPRRRRRPLGB6"],[17,96,"31001111249AFJMOOPNNLLMOQRSTTSSROKE9"],[17,89,"61001111259CHKNOQQOOMMNOQRUUTSRQPMGB"],[20,51,"31001111279GKOQRTSQQONNPQQRTTSQONKF9"],[20,20,"1000111137CIMPSTVTSRPNNPPPOPQQOLJGC6"],[21,15,"0000111137EJNQSUVTSSPNNPOQOMOPOLIGC6"],[20,28,"1000111028EIMQSSSSTRPOOPPROMMNNMIEC7"],[25,42,"2000011026CGKLMOQRPOPQPPPRPNLMMLJEA7"],[20,62,"40000110149CHGILNMNMNNOQQRPONNNNLID8"],[18,110,"940001001157CBDGGIIKKMPPRRPOOPQPOMIE"],[17,117,"FB7201001158ABEFHIJLMNQQSRQRQRRSRPNJ"],[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD"],[12,284,"48BEGIJIIJKJHHILMONNMKIFIHGDB9775212"],[12,274,"7BDGIJJJJKKKIHIKMNNNLJIFHGFDB8664213"],[13,287,"9CFHIIJJKLLKJHILNNONMKIFHFFDA8664215"],[16,309,"69CDFGHIKLLKJIILNOOOMKIFGFFCA8553213"],[14,317,"58ACEGHJLMLKJIJLOOOPNLJGFFFC97553211"],[20,313,"358BDFIKLMLKJIJLOPOOOLJGFFEC87542211"],[15,302,"257ADGIKLLLKJJJLNPPOOMJGEFEC87442211"],[20,298,"2469CGJKLLKKJIJKMOONMLJFDEDB76432211"],[19,302,"1259DGIJKKKJIIIKLNONMLJFBECA75332211"],[19,277,"158CFHIJJKKKJHGGGHHHHGEC9CA954221111"],[21,273,"159BEGHIJKKJJHFEEEDEDDCA9C9853111111"],[21,273,"148ADEFGIIJIHGECCCBBBBA89B9843111111"],[19,277,"1479BBCDEFFFFECAA99899988B9742111111"],[14,289,"012123445667899999889998799742011101"],[14,282,"0243345678889988888889988A9742111101"],[15,282,"14567667889AAAAA877889988A8732111111"],[13,260,"2588999887644456677888988A8631011111"],[7,216,"3456542122132245677888988A8631011101"],[5,113,"5543111122132245677888988A8631011134"],[15,80,"543121112213224567789BA9898654444446"],[20,84,"5430211122132246677ACDFHJIHGGFFDA755"],[17,85,"7642211122132255677ADFGHIIIIHGFCA998"],[5,296,"000011112212224456688887797420011000"],[7,127,"110011112212224466688887797520123222"],[12,96,"000011112212224467689887797677888641"],[11,136,"4321111122122244666888987A7534555565"],[14,135,"5432111122133245677888988A8656666555"],[14,112,"A974211122132245677898988A8678ABDCCB"],[17,90,"97642111221332556779BCEFHGGGFECCCBBA"],[17,88,"97532111231332556779CEFGHIIIHGECCBBA"],[16,82,"87522111231332556779CFGIIIIIHGECBBB9"],[15,79,"8641212223133355677ABFHIJJIHGGEBBBA9"],[15,82,"7611212222133355687ADEGIJJIHGFDBBAA9"],[15,85,"7301212122233355688ADFGHKJJIHFDBAAA9"],[15,90,"6101212122233355688BDFHHIKJIGFDBBBA9"],[15,95,"4001222232233355687ADFHIIJJIGFDBCBB9"],[15,97,"2001222233243355688ADGHIJIJIGFDCCCB7"],[13,81,"0001222233243356689ACFHHIIIIGEDCCDA4"],[12,59,"000122223334335679ABCDFHHIHHFECDDB62"],[9,46,"000132223334435678ABCDEGHHHGFEDEE942"],[10,38,"0001323233244356689ABCEFGGHFFDEGD722"],[13,37,"000132333324435679AABCEFGGGFFFIGB612"],[20,319,"0000112369CEGIIIHEC98888997421111101"],[25,348,"000011212227CGIJKKKJIFC8997321111001"],[24,7,"000021212222259EHKMMLJGE997421111011"],[26,3,"00002121222348CFJLNOMKHD997431121111"],[27,0,"0000212222237BFJMOQQOLIDA98431121111"],[26,357,"1000212222238CGJMOQQOLHCA98542122111"],[24,354,"1000222222249DGJLOPQNKGCBA8542222111"],[24,351,"100022223237BEHJLNPPNKGBBA8543222112"],[23,351,"100022233247BEHJLNOOMJFACA8643222112"],[24,347,"100032233269CFIKLMOOMJFACB8644222112"],[23,333,"20013233359CFHJKLMNOLIE9CB8655322122"],[22,325,"20013333358BEGIJJKMNKHCACB7655322122"],[23,330,"20013334447BEHJKLKMMJGCACA8755322122"],[22,333,"200133344369CEHIKKLMJFCBCB8755332223"],[17,347,"2001333443236ADGHJKLJFBBCB8755333223"],[19,76,"5420211122132256678CEHJKLLLKJHFDA766"],[20,75,"5310212122232356679BFJLMNNMLJHFCA766"],[18,76,"530121212223235667ADFHILMMMKJHEC9776"],[16,83,"6301212122233356689CFHIJKLKJIGEB9988"],[17,88,"6101212132233355689CEHJJJKKJIGEBAA98"],[17,95,"5001222132233355689CFHJKKKKJIGEBBAA9"],[12,77,"100122213234335568ACFHJJKKJJHFDCCBB7"],[20,72,"420121212223235668BDGHJLNNNLKHEB9665"],[22,66,"42012121322323566AEHJLMNNNMNLIFC9666"],[24,60,"300121213233235669CGJMNOONMKJHEB8665"],[24,60,"300121213233235669DGJKMNNNNMJHEB8665"],[23,54,"100121213233235669DGIKMNNMLKJGDA8765"],[19,47,"000122213233235679BEHIKLMMKJIFDA8775"],[16,39,"0001222132333356688ABDEFGHIGGEC97773"],[13,50,"00012111323323556879999BCDEFECB86761"],[12,44,"00012211323333556889998ABCDEDDA87751"],[13,32,"000122113233335668899A9ABCDDDCA87741"],[13,39,"0001221132443356688999AAABCDCB988721"],[13,42,"00012211324433566889AAAAAABCCB988611"],[13,36,"00012211324433566889ABBBAAACBA888412"],[13,43,"0001221132443356689ABBBBBBCCCB988512"],[13,41,"0001222132343356689ABCCCBCDDDB999612"],[11,42,"0001222132343356689ABCCCDEEDDBAAA612"],[10,29,"0001222233343356689BBCCDFFFFECBBB722"],[20,273,"00259CEGIIHGFDA8777888888B9632011111"],[20,281,"000479CEFHHIHFDA777888888A9632011111"],[13,18,"30000110258DDGKMLNNNONORPRQOMLLKJGB6"],[11,5,"2000000025BBFKMMOPPPQOPRQSQOLKKJIFA6"],[16,28,"30000000268CIJLNOPQRRQQTRTRQMMLIJGC8"],[20,29,"1000000026CFILOQSUUUTSRSTSTQNKJIGEB6"],[27,40,"10000000237AEHLNPRTTRRSTUSTQOKIIEDB6"],[25,47,"200000002146BDHJMPQPRSSUTTUQOKIIFDB7"],[24,53,"2000000021248BEHLNNORSTUTUUROKIHFDB8"],[21,61,"30000000111369DHKKMPQRUVTUURPKIHGBB8"],[24,77,"400000001111359DFGKNORTTSVTRPLJIGCC9"],[21,78,"40000000111125AEFHMOPSUUTVURPLJHGBB8"],[22,79,"5000000011111378DHKNRUVTVWUSQLKHGD98"],[22,86,"6200000011111345ADHLPSRTVVTRPMJIHD98"],[23,79,"63000000110112358BGKOPQUVUSRNLJIHE87"],[18,65,"A7400000110113358BGLNOSVUTTSQOMLLGBA"],[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8"],[23,80,"876520001100123468EHKPQRSQPPPPQRPLGB"],[22,89,"B85431001100122458EGLPPQPPQRSTUVUQMG"],[36,124,"IB4000000100022456BEKLMLLMPTWYZaZYUO"],[34,104,"000000000000022456ACIIJFKQUWVUSPLGA4"],[24,89,"0000000000000224569BHIMPSTUVUROJE940"],[20,69,"0000000000000224569BHHLOQSUSPLHC7100"],[20,97,"2000010111111346ABGLOPOPQOOOMKLIGC84"],[21,98,"30000101111113459AFJNONPONONMJHEC975"],[23,99,"51000101111113569DEJMOOOPNONLJHGFDB9"],[27,96,"3100010112111358BEGIMPQOPOONMMLKJGE9"],[31,88,"0100021112122369FIKMMQRQQRSTTSRPMIE6"],[31,82,"110002112212357AEKMNNQRQRTVWWVTRNHA3"],[30,75,"110012112213569DGJNQPPSRSUWWWVUQKE71"],[28,66,"11001212222467BGJLORSRSRRTVVWVRMHC61"],[28,63,"11001212233468DHKNPQSSSRSUWWWSPLHB51"],[26,66,"11001212244579BGKNPQSSSRTVXWUSQLGA52"],[20,55,"1210122225568BEFJMOQQRRRSUWTRNJFC952"],[18,43,"221012222568CDEHJKNPQRQQRUTRMKHED953"],[14,31,"22101322268CDFIIJKKNPQPQRTRLLJHFC963"],[8,5,"22101322268BEGIJJKIJLNOOOQMJKIGEB853"],[12,358,"221023223589BDGIJIIIKMNOOOLKKHGDA852"],[16,359,"221023223588ACFGIIIHJLNNNOLKJHGD9852"]];
+const CAN_SUN_SB = [[22,326,"3301369DEFHGFGJMOONMLJHJKLJGFDA88622"],[14,341,"320248CFGGHHFGJLMNNMJJGIJKIFEC987522"],[14,353,"32037BEGHGIHGGJLNNNMKJGIJKIFEB987522"],[16,350,"3225AEGHIHIHGGJLNNONKJGIJJIEEB887422"],[15,346,"326ADFGIIIIIHGJLNOOONKHIJJHEDB886412"],[18,350,"326ACEGHHIIHGGJMNOOOOLIHIIHEDA876312"],[13,356,"3379CEGGHIJHGHJMNPOOONKHIHGECA775312"],[15,8,"3369CEFGHIIHHHKNOQPPOPNKIHGECA765311"],[18,4,"3258BCEFHIIHGHLNOQPPPOOMIGGEB9765211"],[18,355,"2258ACEFHIIHGHLNPRQPPOOMJGGEB9664211"],[19,352,"2258ACEFHIIHHILOPSRQPONMKGGEA9654211"],[19,343,"2258ACEFHIIHHILOPQRQPNLKIGGEA8654211"],[18,338,"2358ACEGIIIHHILOPQSRPNLJHGFD98553211"],[19,338,"2257ACEGIIIHHIKOPQRRPNLIGGFD98553211"],[21,340,"22479BEGIIHHHILOQQRSQOLIFFFD97543211"],[21,347,"20369BEGHHHHGILOQQRRRPLIFFEC87542211"],[21,348,"20368BEGHHGGGILPRRRRRQMIFFEC87432211"],[21,340,"20369CFGHHHHHIKNQRRQQPNJFFDB86432211"],[18,322,"1247BEHIIIIIIIJLNPQPOMLIEECA75332211"],[18,301,"126AEGIJJJKJIIIKLMNNMKJGCECA65332211"],[20,283,"137BEHJKKKKJJHHHIJKKKIGEADB964222111"],[21,270,"148CFHJKLKKJIHFFGGGHHFEC9DB954221111"],[23,267,"148BEHJKLLKJHGEDDDEEEDCA9CA953221111"],[23,268,"126AEGIKLLKJIFDBBBCCCBA99CA853121111"],[23,278,"1026ADGIJKKJIFDAAAAAA999ABA743111111"],[24,284,"10269DGIKLLLKJHEB9999889ABA743121111"],[23,284,"00048BEGIJKKJIHEB8888889AB9642111111"],[21,288,"000158BDFHIIIHGEB8888888AA9632111111"],[19,294,"0000258BCEFGGGFDB87888889A8531111111"],[17,299,"00001579BCDEEDDCA8788888898521011101"],[14,299,"0000134679AAAA9976788888798421011101"],[19,329,"1136ADGHHHHHHIKMOQRQPNLIFECA75332111"],[18,322,"1048BEFGHHHHHIJLMNPPOMJHEDBA75322111"],[18,319,"1159CEFGHIIHIIJKLMNONMJGDDBA64221111"],[17,315,"1269CEFGHIIIIIJKLMMNMLJGDDB964221111"],[17,308,"1269BDEGHIIIIIIJKKLKKKIFCCA964211111"],[18,294,"0368ACEGHIIIIIIIIIIHGGFEABA853111111"],[20,293,"02468ACDFGHHIHHGFFEECBA98AA852111101"],[15,310,"001011346799ABBCBBAA9998799852011101"],[11,320,"000011112245677888789888679852011100"],[17,322,"0010113578ABCDEEEEDCCA9878A852011100"],[18,330,"00001124679BCDEFFGFEDBA878A852011100"],[12,342,"000011112212224566688887797420011001"],[19,347,"0000112122259DGHIHGECA78897321111001"],[21,335,"000011212369DFGHGGEB8878997421111001"],[20,318,"000011259BEGHJIHGEC98888997421111101"],[21,319,"00002127ADFHIJJHGEC98888A98431111111"],[20,322,"00002125ADFHIJIHGEB88888AA8431121111"],[16,322,"0000111123689AA987688888897420011001"],[18,305,"00001148ABCDDEDCA9788878897421011101"],[19,306,"00001148BEFFGFFECA788888998431111101"],[19,302,"00001259CEGHHGGEDA788888AA8531111111"],[18,303,"00002158BEGIIIHGDB788888AA8532121111"],[18,313,"10002125ADFHIHHFDA888888AA8542221111"],[22,324,"100021227CFHIIHGEB988898BA8542221111"],[27,334,"3301237BCFFHKNOPQQOMMKIKLMKIGEC88632"],[25,335,"3201236ACEHLOQRRQOPMMKIKLMKJIGC88632"],[20,334,"32002359BEIKNPPPPPPNNKJKLMLLKIFA8642"],[15,352,"32002358BEILNOPPPQPONKJLMNLLLKIE9642"],[11,6,"22002347BEHKMOPPQRPPOKJLMOMLLKJGC742"],[10,2,"22002347BFILNPPRSTQRPLKLMPONLKJHEA52"],[8,1,"22002347BFJLNPRTVTRRQMKMNOPNMKJHFB72"],[12,349,"22002348CGJMPTVWWUTTRNLMNPQQNMKIGD93"],[18,2,"22002237BFJNSUWWVTUURNLNOORQPNKIGC94"],[20,2,"21002237BFKPTVWVUUVUSOLNOOQRPNLIFC95"],[21,9,"210022269FKPRTTTTVWUSOLNOOQRPOKIEA74"],[18,8,"110022259FKOQRSTVXXVTOMNOOPQQOMIEA63"],[24,27,"110012258EJMOQRUXXXVSRQPOOPQRPMKFB73"],[25,42,"110012245AFJLMQUVVVTQNNNPOQRRQOKHC83"],[21,59,"1100121337CGIKPRSTSROLLNPPQRRSPMIE94"],[20,66,"1100121236BEGKOQRRRPNLMOPPRRRSQNJFA4"],[18,74,"1100111226ADGLOQRRRONLMOPPRRRRRPLGB6"],[17,96,"31001111249AFJMOOPNNLLMOQRSTTSSROKE9"],[17,89,"61001111259CHKNOQQOOMMNOQRUUTSRQPMGB"],[20,51,"31001111279GKOQRTSQQONNPQQRTTSQONKF9"],[20,20,"1000111137CIMPSTVTSRPNNPPPOPQQOLJGC6"],[21,15,"0000111137EJNQSUVTSSPNNPOQOMOPOLIGC6"],[20,28,"1000111028EIMQSSSSTRPOOPPROMMNNMIEC7"],[25,42,"2000011026CGKLMOQRPOPQPPPRPNLMMLJEA7"],[20,62,"40000110149CHGILNMNMNNOQQRPONNNNLID8"],[18,110,"940001001157CBDGGIIKKMPPRRPOOPQPOMIE"],[17,117,"FB7201001158ABEFHIJLMNQQSRQRQRRSRPNJ"],[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD"],[12,284,"48BEGIJIIJKJHHILMONNMKIFIHGDB9775212"],[12,274,"7BDGIJJJJKKKIHIKMNNNLJIFHGFDB8664213"],[13,287,"9CFHIIJJKLLKJHILNNONMKIFHFFDA8664215"],[16,309,"69CDFGHIKLLKJIILNOOOMKIFGFFCA8553213"],[14,317,"58ACEGHJLMLKJIJLOOOPNLJGFFFC97553211"],[20,313,"358BDFIKLMLKJIJLOPOOOLJGFFEC87542211"],[15,302,"257ADGIKLLLKJJJLNPPOOMJGEFEC87442211"],[20,298,"2469CGJKLLKKJIJKMOONMLJFDEDB76432211"],[19,302,"1259DGIJKKKJIIIKLNONMLJFBECA75332211"],[19,277,"158CFHIJJKKKJHGGGHHHHGEC9CA954221111"],[21,273,"159BEGHIJKKJJHFEEEDEDDCA9C9853111111"],[21,273,"148ADEFGIIJIHGECCCBBBBA89B9843111111"],[19,277,"1479BBCDEFFFFECAA99899988B9742111111"],[14,289,"012123445667899999889998799742011101"],[14,282,"0243345678889988888889988A9742111101"],[15,282,"14567667889AAAAA877889988A8732111111"],[13,260,"2588999887644456677888988A8631011111"],[7,216,"3456542122132245677888988A8631011101"],[5,113,"5543111122132245677888988A8631011134"],[15,80,"543121112213224567789BA9898654444446"],[20,84,"5430211122132246677ACDFHJIHGGFFDA755"],[17,85,"7642211122132255677ADFGHIIIIHGFCA998"],[5,296,"000011112212224456688887797420011000"],[7,127,"110011112212224466688887797520123222"],[12,96,"000011112212224467689887797677888641"],[11,136,"4321111122122244666888987A7534555565"],[14,135,"5432111122133245677888988A8656666555"],[14,112,"A974211122132245677898988A8678ABDCCB"],[17,90,"97642111221332556779BCEFHGGGFECCCBBA"],[17,88,"97532111231332556779CEFGHIIIHGECCBBA"],[16,82,"87522111231332556779CFGIIIIIHGECBBB9"],[15,79,"8641212223133355677ABFHIJJIHGGEBBBA9"],[15,82,"7611212222133355687ADEGIJJIHGFDBBAA9"],[15,85,"7301212122233355688ADFGHKJJIHFDBAAA9"],[15,90,"6101212122233355688BDFHHIKJIGFDBBBA9"],[15,95,"4001222232233355687ADFHIIJJIGFDBCBB9"],[15,97,"2001222233243355688ADGHIJIJIGFDCCCB7"],[13,81,"0001222233243356689ACFHHIIIIGEDCCDA4"],[12,59,"000122223334335679ABCDFHHIHHFECDDB62"],[9,46,"000132223334435678ABCDEGHHHGFEDEE942"],[10,38,"0001323233244356689ABCEFGGHFFDEGD722"],[13,37,"000132333324435679AABCEFGGGFFFIGB612"],[20,319,"0000112369CEGIIIHEC98888997421111101"],[25,348,"000011212227CGIJKKKJIFC8997321111001"],[24,7,"000021212222259EHKMMLJGE997421111011"],[26,3,"00002121222348CFJLNOMKHD997431121111"],[27,0,"0000212222237BFJMOQQOLIDA98431121111"],[26,357,"1000212222238CGJMOQQOLHCA98542122111"],[24,354,"1000222222249DGJLOPQNKGCBA8542222111"],[24,351,"100022223237BEHJLNPPNKGBBA8543222112"],[23,351,"100022233247BEHJLNOOMJFACA8643222112"],[24,347,"100032233269CFIKLMOOMJFACB8644222112"],[23,333,"20013233359CFHJKLMNOLIE9CB8655322122"],[22,325,"20013333358BEGIJJKMNKHCACB7655322122"],[23,330,"20013334447BEHJKLKMMJGCACA8755322122"],[22,333,"200133344369CEHIKKLMJFCBCB8755332223"],[17,347,"2001333443236ADGHJKLJFBBCB8755333223"],[19,76,"5420211122132256678CEHJKLLLKJHFDA766"],[20,75,"5310212122232356679BFJLMNNMLJHFCA766"],[18,76,"530121212223235667ADFHILMMMKJHEC9776"],[16,83,"6301212122233356689CFHIJKLKJIGEB9988"],[17,88,"6101212132233355689CEHJJJKKJIGEBAA98"],[17,95,"5001222132233355689CFHJKKKKJIGEBBAA9"],[12,77,"100122213234335568ACFHJJKKJJHFDCCBB7"],[20,72,"420121212223235668BDGHJLNNNLKHEB9665"],[22,66,"42012121322323566AEHJLMNNNMNLIFC9666"],[24,60,"300121213233235669CGJMNOONMKJHEB8665"],[24,60,"300121213233235669DGJKMNNNNMJHEB8665"],[23,54,"100121213233235669DGIKMNNMLKJGDA8765"],[19,47,"000122213233235679BEHIKLMMKJIFDA8775"],[16,39,"0001222132333356688ABDEFGHIGGEC97773"],[13,50,"00012111323323556879999BCDEFECB86761"],[12,44,"00012211323333556889998ABCDEDDA87751"],[13,32,"000122113233335668899A9ABCDDDCA87741"],[13,39,"0001221132443356688999AAABCDCB988721"],[13,42,"00012211324433566889AAAAAABCCB988611"],[13,36,"00012211324433566889ABBBAAACBA888412"],[13,43,"0001221132443356689ABBBBBBCCCB988512"],[13,41,"0001222132343356689ABCCCBCDDDB999612"],[11,42,"0001222132343356689ABCCCDEEDDBAAA612"],[10,29,"0001222233343356689BBCCDFFFFECBBB722"],[20,273,"00259CEGIIHGFDA8777888888B9632011111"],[20,281,"000479CEFHHIHFDA777888888A9632011111"],[13,18,"30000110258DDGKMLNNNONORPRQOMLLKJGB6"],[11,5,"2000000025BBFKMMOPPPQOPRQSQOLKKJIFA6"],[16,28,"30000000268CIJLNOPQRRQQTRTRQMMLIJGC8"],[20,29,"1000000026CFILOQSUUUTSRSTSTQNKJIGEB6"],[27,40,"10000000237AEHLNPRTTRRSTUSTQOKIIEDB6"],[25,47,"200000002146BDHJMPQPRSSUTTUQOKIIFDB7"],[24,53,"2000000021248BEHLNNORSTUTUUROKIHFDB8"],[21,61,"30000000111369DHKKMPQRUVTUURPKIHGBB8"],[24,77,"400000001111359DFGKNORTTSVTRPLJIGCC9"],[21,78,"40000000111125AEFHMOPSUUTVURPLJHGBB8"],[22,79,"5000000011111378DHKNRUVTVWUSQLKHGD98"],[22,86,"6200000011111345ADHLPSRTVVTRPMJIHD98"],[23,79,"63000000110112358BGKOPQUVUSRNLJIHE87"],[18,65,"A7400000110113358BGLNOSVUTTSQOMLLGBA"],[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8"],[23,80,"876520001100123468EHKPQRSQPPPPQRPLGB"],[22,89,"B85431001100122458EGLPPQPPQRSTUVUQMG"],[36,124,"IB4000000100022456BEKLMLLMPTWYZaZYUO"],[34,104,"000000000000022456ACIIJFKQUWVUSPLGA4"],[24,89,"0000000000000224569BHIMPSTUVUROJE940"],[20,69,"0000000000000224569BHHLOQSUSPLHC7100"],[20,97,"2000010111111346ABGLOPOPQOOOMKLIGC84"],[21,98,"30000101111113459AFJNONPONONMJHEC975"],[23,99,"51000101111113569DEJMOOOPNONLJHGFDB9"],[27,96,"3100010112111358BEGIMPQOPOONMMLKJGE9"],[31,88,"0100021112122369FIKMMQRQQRSTTSRPMIE6"],[31,82,"110002112212357AEKMNNQRQRTVWWVTRNHA3"],[30,75,"110012112213569DGJNQPPSRSUWWWVUQKE71"],[28,66,"11001212222467BGJLORSRSRRTVVWVRMHC61"],[28,63,"11001212233468DHKNPQSSSRSUWWWSPLHB51"],[26,66,"11001212244579BGKNPQSSSRTVXWUSQLGA52"],[20,55,"1210122225568BEFJMOQQRRRSUWTRNJFC952"],[18,43,"221012222568CDEHJKNPQRQQRUTRMKHED953"],[14,31,"22101322268CDFIIJKKNPQPQRTRLLJHFC963"],[8,5,"22101322268BEGIJJKIJLNOOOQMJKIGEB853"],[12,358,"221023223589BDGIJIIIKMNOOOLKKHGDA852"],[16,359,"221023223588ACFGIIIHJLNNNOLKJHGD9852"]];
+// le plan des canons n'existe que pour Superbagnères (fichier des canons fourni)
+const CANONS = DOM.canons ? CANONS_SB : [], CAN_SUN = DOM.canons ? CAN_SUN_SB : [];
 const START_N = 25, START_TW = -3;   // il faut au moins 25 canons à −3 °C humide ou moins
 const CAN_BY_ALT = CANONS.slice().sort((a, b) => b[3] - a[3]);   // du plus haut au plus bas
 // prévisions : air, hygrométrie, vent à 1800 m et gradient prévu (moyenne des modèles en altitude, sinon automatique)
 /* ---------- Soleil sur les canons : exposition, pente et ombre des montagnes ---------- */
 // Rayonnement solaire prévu (moyenne de l'heure précédente) au centre du domaine skiable.
-const SUN_LAT = 42.7676, SUN_LON = 0.5640;
+const SUN_LAT = DOM.sun[0], SUN_LON = DOM.sun[1];
 const SUN_K = 0.004;      // °C par W/m² de soleil direct en plus (ou en moins) par rapport à un terrain plat dégagé (estimation)
 const SUN_MAX = 3;        // effet limité à ±3 °C
 const STORE_CANSUN = "neigeSB.canonsSoleil";
@@ -2404,7 +2448,7 @@ function canHoursSVG(day){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nombre de canons prêts heure par heure">${s}</svg>`;
 }
 function renderCanons(){
-  if(!(results && usedModels().length)) return;
+  if(!CANONS.length || !(results && usedModels().length)) return;
   const sum = canDaySummary();
   if(calSel >= sum.length) calSel = 0;
   document.getElementById("canDays").innerHTML = sum.map((x, k) => `<button type="button" data-cand="${k}" aria-pressed="${k === calSel}" class="${x.go.length ? "go" : ""}">${cap(dayLabel(x.d.key))}<small>${x.go.length ? "✔ " + x.go.length + "\u00a0h" : "—"}</small></button>`).join("");
@@ -2415,7 +2459,7 @@ function renderCanons(){
   if(!hh){ document.getElementById("canStart").innerHTML = "Pas de prévision pour cette heure."; return; }
   const T0 = hh.f.T, RH0 = hh.f.RH, G = hh.f.G;
   const goH = hourRanges(day.go.map(x => hourOf(axis[x.i])));
-  const sub = `${cap(whenTxt(axis[can.hour]))} : air ${temp(T0)} · 💧 ${rhTxt(RH0)} · vent ${num(hh.f.W, 0)}\u00a0km/h à 1800 m · variation ${gradTxt(G)} (${hh.f.Gsrc}).<br>` +
+  const sub = `${cap(whenTxt(axis[can.hour]))} : air ${temp(T0)} · 💧 ${rhTxt(RH0)} · vent ${num(hh.f.W, 0)}\u00a0km/h à ${SIM_REF} m · variation ${gradTxt(G)} (${hh.f.Gsrc}).<br>` +
     (day.go.length ? `<b>Ce jour-là, démarrage possible : ${goH}</b> (${day.go.length}\u00a0h).` : `Ce jour-là : pas de démarrage possible` +
       (day.best ? ` (au mieux ${day.best.n} canon${day.best.n > 1 ? "s" : ""} assez froid${day.best.n > 1 ? "s" : ""} à ${hourOf(axis[day.best.i])}\u00a0h).` : "."));
   // précipitations à cette heure (moyenne des modèles en altitude) : neige ou pluie selon l'altitude des canons
@@ -2512,7 +2556,7 @@ function simSVG(){
     s += `<text x="${tx}" y="${y - 13}" font-size="12.5"><tspan fill="#e8eef5" font-weight="800">${a.alt} m</tspan><tspan fill="#8597ab"> · ${a.name}${isRef ? " · référence" : is2 ? " · 2ᵉ mesure" : c.est ? " · estimé" : ""}</tspan></text>`;
     s += `<text x="${tx}" y="${y + 6}"><tspan fill="${col}" font-size="19" font-weight="900">${temp(c.tw)}</tspan><tspan fill="${col}" font-size="11.5" font-weight="700"> humide · ${lv.txt}</tspan></text>`;
     s += `<text x="${tx}" y="${y + 22}" fill="#b3c1d0" font-size="11.5">air ${temp(c.T)} · 💧 ${rhTxt(c.rh)}${c.sat ? " · saturé (nuage)" : ""}</text>`; });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Montagne de profil : 2100, 1800, 1450 et 650 m, avec leurs températures">${s}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Montagne de profil : ${SIM_ALTS.map(a => a.alt).join(", ")} m, avec leurs températures">${s}</svg>`;
 }
 function renderSimu(){
   simClamp();
@@ -2543,7 +2587,7 @@ function renderSimu(){
     ? `Variation <b>mesurée</b> entre ${two.lo.alt} et ${two.hi.alt}\u00a0m : <b>${gradTxt(two.Gm)}</b>` +
       (two.Gm > 0.05 ? ` → <b style="color:#ec835a">inversion</b> : plus froid en bas.` : two.Gm < -0.05 ? "." : " (isotherme).") +
       `<br><span class="small ink2">Entre les deux mesures : température et ${sim.mode === "rh" ? "hygrométrie" : "quantité d'eau"} interpolées. Au-dessus de ${two.hi.alt}\u00a0m : variation ${sim.src === "prevu" ? "prévue" : "automatique"} (${gradTxt(sim.src === "prevu" && sim.Gfc != null ? sim.Gfc : autoGradient(two.hi.T, two.hi.RH, pressureAt(two.hi.alt)))}).` +
-      (two.lo.alt > 650 ? (two.Gm > 0 ? ` Au-dessous de ${two.lo.alt}\u00a0m : on ne sait pas jusqu'où descend l'inversion ; la température y est gardée égale à celle de ${two.lo.alt}\u00a0m (estimation : le fond de vallée peut être encore plus froid).`
+      (two.lo.alt > SIM_VALLEY ? (two.Gm > 0 ? ` Au-dessous de ${two.lo.alt}\u00a0m : on ne sait pas jusqu'où descend l'inversion ; la température y est gardée égale à celle de ${two.lo.alt}\u00a0m (estimation : le fond de vallée peut être encore plus froid).`
         : ` Au-dessous de ${two.lo.alt}\u00a0m : variation mesurée prolongée (estimation).`) : "") + `</span>`
     : `Variation de la température avec l'altitude : <b>${gradTxt(sim.G)}</b><br>` +
     (sim.src === "prevu"
@@ -2551,8 +2595,8 @@ function renderSimu(){
       : `<span class="small ink2">calculée automatiquement selon la température et l'hygrométrie (air humide : environ −0,5 à −0,8 ; air sec : jusqu'à −0,98).</span>`);
   document.getElementById("simMode").innerHTML = [["eau", "Même quantité d'eau dans l'air (conseillé)"], ["rh", "Même hygrométrie partout"]]
     .map(([k, t]) => `<button type="button" data-simm="${k}" aria-pressed="${sim.mode === k}">${t}</button>`).join("");
-  const d = sim.G * (650 - 1800) / 100, rf = sim.ref + "\u00a0m";
-  const cmp = SIM_ALTS.filter(a => a.alt !== sim.ref && (a.alt === 650 || a.alt === 2100 || (sim.ref === 2100 && a.alt === 1450) || (sim.ref === 650 && a.alt === 1450)))
+  const d = sim.G * (SIM_VALLEY - SIM_REF) / 100, rf = sim.ref + "\u00a0m", lowSt = SIM_ALTS[2].alt;
+  const cmp = SIM_ALTS.filter(a => a.alt !== sim.ref && (a.alt === SIM_VALLEY || a.alt === SIM_TOP || (sim.ref === SIM_TOP && a.alt === lowSt) || (sim.ref === SIM_VALLEY && a.alt === lowSt)))
     .map(a => { const x = sim.G * (a.alt - sim.ref) / 100; return `${num(Math.abs(x))}\u00a0°C de ${x > 0 ? "plus" : "moins"} à ${a.alt}\u00a0m`; });
   document.getElementById("simExplain").innerHTML = two
     ? (() => { const a = simAt(two.lo.alt), b = simAt(two.hi.alt);
@@ -2562,12 +2606,12 @@ function renderSimu(){
     : sim.G < -0.05
     ? `Par rapport à ${rf} : il fait ${cmp.join(" et ")}.` +
       (sim.src === "auto" ? ` En cas d'inversion (air froid bloqué dans la vallée, par temps calme en hiver), la vallée peut au contraire être plus froide : utilisez alors les prévisions actuelles.` : "")
-    : sim.G > 0.05 ? `<b>Inversion de température</b> : il fait plus froid en bas qu'en haut (${num(Math.abs(d))}\u00a0°C de moins à 650\u00a0m qu'à 1800\u00a0m). Cela arrive en hiver par temps calme et anticyclonique, quand l'air froid s'accumule dans la vallée.`
+    : sim.G > 0.05 ? `<b>Inversion de température</b> : il fait plus froid en bas qu'en haut (${num(Math.abs(d))}\u00a0°C de moins à ${SIM_VALLEY}\u00a0m qu'à ${SIM_REF}\u00a0m). Cela arrive en hiver par temps calme et anticyclonique, quand l'air froid s'accumule dans la vallée.`
     : `Température identique à toutes les altitudes (isotherme).`;
   const fc = simForecast();
   const b = document.getElementById("simFromFc"); b.disabled = !fc;
   document.getElementById("simFcNote").textContent = fc ? `Prévision à ${rf} pour ${whenTxt(axis[0])} : air ${temp(fc.T)}, humidité ${rhTxt(fc.RH)}` +
-    (fc.valley ? ` (${invData.label}, fond de vallée à ${fc.valley}\u00a0m)` : fc.derived ? " (calculées depuis 1800\u00a0m, la vallée n'est pas un point de prévision)" : "") +
+    (fc.valley ? ` (${invData.label}, fond de vallée à ${fc.valley}\u00a0m)` : fc.derived ? ` (calculées depuis ${SIM_REF}\u00a0m, la vallée n'est pas un point de prévision)` : "") +
     (fc.G != null ? `, variation prévue ${gradTxt(fc.G)} (moyenne de ${fc.n} modèle${fc.n > 1 ? "s" : ""}).` : ".") +
     (sim.two ? (() => { const f2 = simForecast(sim.alt2); return f2 ? ` À ${sim.alt2}\u00a0m : air ${temp(f2.T)}, humidité ${rhTxt(f2.RH)}${f2.valley ? ` (${invData.label}, ${f2.valley}\u00a0m)` : f2.derived ? " (calculées)" : ""}.` : ""; })() : "")
     : "Appuyez sur « Calculer » pour pouvoir reprendre les prévisions.";
@@ -2608,11 +2652,11 @@ function renderRecap(){
   const pr = new Array(H).fill(null), snow = new Array(H).fill(null), iso0 = new Array(H).fill(null);
   if(isoModels.length){ const al = isoModels.map(isoAligned);
     for(let h = 0; h < H; h++){ pr[h] = mean(al.map(a => a.p[h])); snow[h] = mean(al.map(a => a.s[h])); iso0[h] = mean(al.map(a => a.a[h])); } }
-  // soleil direct prévu (W/m²) et canons prêts (prévisions à 1800 m)
+  // soleil direct prévu (W/m²) et canons prêts (prévisions à l'altitude de référence ; seulement si le plan des canons existe)
   const dni = axis.map((t, i) => { const r = sunData && sunData.byKey.get(t); return r ? r.dni : null; });
   // canN : canons assez froids ; canR : canons prêts (si le vent à l'altitude de chaque canon est pris en compte) ; canWind = false si seul le vent empêche
   const canN = new Array(H).fill(null), canR = new Array(H).fill(null), canWind = new Array(H).fill(true);
-  if(typeof canDaySummary === "function") canDaySummary().forEach(d => d.hours.forEach(h => { if(h){ canN[h.i] = h.n; canR[h.i] = h.nReady != null ? h.nReady : h.n; canWind[h.i] = h.wind; } }));
+  if(CANONS.length) canDaySummary().forEach(d => d.hours.forEach(h => { if(h){ canN[h.i] = h.n; canR[h.i] = h.nReady != null ? h.nReady : h.n; canWind[h.i] = h.wind; } }));
   // panneaux
   const P = {chance:{y:34, h:14}, temp:{y:58, h:110}, hum:{y:180, h:56}, wind:{y:248, h:64}, can:{y:324, h:14}};
   const hTxtY = P.can.y + P.can.h + 16, Ht = hTxtY + 6, W = H * CH.step + 4;
@@ -2635,7 +2679,7 @@ function renderRecap(){
       out += d + `L${xc(j).toFixed(1)},${base}Z`; i = j + 1; } return out; };
   let s = "";
   // fonds des panneaux
-  Object.values(P).forEach(p => s += `<rect x="0" y="${p.y}" width="${W}" height="${p.h}" fill="#101923"/>`);
+  Object.values(P).filter(p => p !== P.can || CANONS.length).forEach(p => s += `<rect x="0" y="${p.y}" width="${W}" height="${p.h}" fill="#101923"/>`);
   // jours : séparation, nom, heures de production possibles
   days.forEach((d, di) => { const x = d.idx[0] * CH.step, nOk = d.idx.filter(i => R.pct[i] != null && R.pct[i] >= 0.5).length;
     s += `<line x1="${x+0.5}" x2="${x+0.5}" y1="4" y2="${Ht}" stroke="#2a3846"/>`;
@@ -2678,7 +2722,7 @@ function renderRecap(){
   ax += `<text x="26" y="${P.wind.y + 9}" fill="#b3c1d0" font-size="9" text-anchor="end">${wMax}</text><text x="55" y="${P.wind.y + 9}" fill="#6da7ec" font-size="9" text-anchor="end">${pMax}</text>`;
   ax += `<text x="26" y="${P.wind.y + P.wind.h}" fill="#b3c1d0" font-size="9" text-anchor="end">0</text><text x="55" y="${P.wind.y + P.wind.h}" fill="#6da7ec" font-size="9" text-anchor="end">0</text>`;
   ax += `<text x="26" y="${P.wind.y + P.wind.h / 2 + 3}" fill="#b3c1d0" font-size="8" text-anchor="end">km/h</text><text x="55" y="${P.wind.y + P.wind.h / 2 + 3}" fill="#6da7ec" font-size="8" text-anchor="end">mm/h</text>`;
-  ax += `<text x="55" y="${P.can.y + 10}" fill="#b3c1d0" font-size="9" text-anchor="end">canons</text>`;
+  if(CANONS.length) ax += `<text x="55" y="${P.can.y + 10}" fill="#b3c1d0" font-size="9" text-anchor="end">canons</text>`;
   const axEl = document.getElementById("recapAxis"); axEl.setAttribute("height", Ht); axEl.innerHTML = ax;
   const sw = (c, h = 3, x = "") => `<i style="background:${c};height:${h}px;vertical-align:${h > 4 ? -1 : 4}px${x}"></i>`;
   document.getElementById("recapLegend").innerHTML =
@@ -2688,7 +2732,7 @@ function renderRecap(){
     `<span>${sw("rgba(95,211,192,.5)", 10)}humidité</span>` + (sunData ? `<span>${sw("rgba(255,213,74,.6)", 10)}soleil direct</span>` : "") +
     `<span>${sw(RC.W)}vent</span><span>${sw("none", 0, `;border-top:2px dashed ${RC.over};border-radius:0;vertical-align:3px`)}seuil de vent ${num(thrW, 0)} km/h</span>` +
     `<span>${sw(RC.rain, 8)}pluie</span><span>${sw("rgba(232,238,245,.6)", 8)}neige</span>` +
-    `<span>${sw("#3fc43f", 10)}canons : au moins ${START_N} prêts</span>`;
+    (CANONS.length ? `<span>${sw("#3fc43f", 10)}canons : au moins ${START_N} prêts</span>` : "");
   recapData = {pr, snow, iso0, dni, canN, canR, canWind, alt};
   const svg = document.getElementById("recapSvg");
   svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showRecap(+i); });
@@ -2718,7 +2762,7 @@ function showRecap(i){
     (d.dni[i] != null ? ` · ☀ ${num(d.dni[i], 0)} W/m²` : "") + `<br>vent <b>${num(R.W[i], 0)} km/h</b> · ` +
     (p == null ? "précipitations —" : p >= 0.05 ? `${sn ? "neige" : "pluie"} ${num(p)} mm/h` : "pas de précipitations") +
     ` · iso 0 : ${m(d.iso0[i])} · limite pluie-neige : ${m(d.snow[i])}` +
-    (d.canN[i] != null ? `<br>canons prêts (prévisions à 1800 m) : <b style="color:${d.canN[i] >= START_N && d.canWind[i] ? "#3fc43f" : "inherit"}">${d.canR[i]} / ${CANONS.length}</b>${d.canN[i] >= START_N ? (d.canWind[i] ? " → démarrage possible" : ` (${d.canN[i]} assez froids, mais le vent en arrête trop)`) : ` (il en faut ${START_N})`}` : "") +
+    (d.canN[i] != null ? `<br>canons prêts (prévisions à ${SIM_REF} m) : <b style="color:${d.canN[i] >= START_N && d.canWind[i] ? "#3fc43f" : "inherit"}">${d.canR[i]} / ${CANONS.length}</b>${d.canN[i] >= START_N ? (d.canWind[i] ? " → démarrage possible" : ` (${d.canN[i]} assez froids, mais le vent en arrête trop)`) : ` (il en faut ${START_N})`}` : "") +
     `<div class="why ${ok ? "ok" : "no"}">${ok ? "✔ Conditions favorables" : "✗ Production peu probable"}${why.length ? " — " + why.join(" · ") : ""}</div>`;
 }
 
@@ -3087,16 +3131,16 @@ const MODEL_INFO = {
   "det:ecmwf_aifs025_single": "Run principal de la version « intelligence artificielle » du centre européen. 25 km, jusqu'à 15 jours.",
   "det:icon_global": "Run principal allemand, monde entier. Maille de 13 km, environ 7 jours et demi.",
   "det:gfs_global": "Run principal américain, celui que Meteociel appelle « opérationnel ». Maille de 13 km, jusqu'à 16 jours.",
-  "det:gfs_graphcast025": "Modèle « intelligence artificielle » de Google, basé sur le GFS. Ne fournit souvent pas de données pour Superbagnères.",
+  "det:gfs_graphcast025": "Modèle « intelligence artificielle » de Google, basé sur le GFS. Ne fournit souvent pas de données pour nos stations.",
   "det:gem_global": "Run principal canadien. Maille de 15 km, environ 10 jours.",
-  "det:kma_gdps": "Service météo coréen. Ne fournit souvent pas de données pour Superbagnères.",
+  "det:kma_gdps": "Service météo coréen. Ne fournit souvent pas de données pour nos stations.",
   "det:cma_grapes_global": "Service météo chinois. Maille de 15 km, environ 5 jours.",
   "det:jma_gsm": "Service météo japonais. Maille large (55 km) : le relief est très lissé, peu adapté à la montagne."
 };
 const INFO = {
-  alt: ["Altitude", `<p>Les 6 points du domaine : 1450 m bas de station, 1800 m plateau, 1900 m booster, 2000 m, 2100 m haut de station et 2200 m. Pour chaque point, les prévisions sont
+  alt: ["Altitude", `<p>Les ${ALTS.length} points du domaine (${DOM.name}) : ${ALTS.map(a => a.alt + " m" + (a.name ? " " + a.name : "")).join(", ")}. Pour chaque point, les prévisions sont
     corrigées à l'altitude exacte : en général, plus on monte, plus il fait froid.</p><p>Le bouton choisi commande les blocs marqués
-    « — 1800 m » (par exemple). Il est gardé dans le téléphone.</p>`],
+    « — ${REF_ALT} m » (par exemple). Il est gardé dans le téléphone.</p>`],
   seuils: ["Réglages des seuils", `<p>La production est jugée possible quand, à la même heure :</p><ul><li>la température humide est
     au plus au seuil (−2,5 °C par défaut) ;</li><li>le vent à 10 m est au plus au seuil (15 km/h par défaut).</li></ul>
     <p>Adaptez-les à vos enneigeurs : un seuil plus froid (−3 °C) donne moins d'heures, mais de la neige de meilleure qualité.</p>`],
@@ -3119,7 +3163,7 @@ const INFO = {
     production probable (au moins 50 %).</li><li><b>Températures</b> : air (orange) et température humide (bleu) ; trait vert = seuil ; zone verte
     = assez froid.</li><li><b>Humidité</b> (zone turquoise, 0 à 100 %) et <b>soleil direct</b> prévu (zone jaune, 0 à 1000 W/m²).</li>
     <li><b>Vent</b> (ligne blanche, orange au-dessus du seuil) et <b>précipitations</b> (barres : bleu = pluie, blanc = neige).</li>
-    <li><b>Canons</b> : vert quand au moins 25 canons sont prêts (prévisions à 1800 m, avec le soleil).</li></ul>
+    ${CANONS.length ? `<li><b>Canons</b> : vert quand au moins 25 canons sont prêts (prévisions à ${SIM_REF} m, avec le soleil).</li>` : ""}</ul>
     <p>Touchez une heure : toutes les valeurs s'affichent, avec ce qui empêche de produire (trop doux, vent) ou ce qui aide (air sec), et
     l'air qu'il faudrait pour atteindre le seuil avec l'humidité prévue.</p>`],
   heure: ["Heure par heure", `<p>Une barre par heure : plus elle est haute et claire, plus les chances de pouvoir produire sont
@@ -3143,10 +3187,9 @@ const INFO = {
     de 40 à 69 % ;</li><li><b class="ans-non">NON</b> : moins de 40 %.</li></ul><p>Les heures indiquent la période où la majorité des
     scénarios dit oui (démarrage → dernière heure favorable). En dessous : la sûreté de la prévision.</p><p>Le calcul suit les seuils et les
     modèles choisis dans le mode complet (onglet Réglages).</p>`],
-  liens: ["Autres sites météo", `<p>Ces boutons ouvrent les pages de Superbagnères sur d'autres sites, dans un nouvel onglet du
-    navigateur, pour comparer.</p><ul><li><b>Météo-France</b> : bulletin montagne officiel de Superbagnères 1800 m.</li>
-    <li><b>Meteociel</b> : le diagramme d'ensemble GFS à 30 scénarios, celui d'AROME ensemble (Météo-France), les prévisions AROME heure par
-    heure et les tendances à 10 jours, pour Luchon-Superbagnères.</li><li><b>Meteoblue</b> : prévisions et comparaison de modèles
+  liens: ["Autres sites météo", `<p>Ces boutons ouvrent les pages de ${DOM.name} sur d'autres sites, dans un nouvel onglet du
+    navigateur, pour comparer.</p><ul><li><b>Météo-France</b> : bulletin montagne officiel (${DOM.mf.t}).</li>
+    <li><b>Meteociel</b> : le diagramme d'ensemble GFS à 30 scénarios et celui d'AROME ensemble (Météo-France)${DOM.mc.page ? ", les prévisions AROME heure par heure et les tendances à 10 jours" : ""}.</li><li><b>Meteoblue</b> : prévisions et comparaison de modèles
     calculées pour l'altitude choisie.</li><li><b>Snow-forecast</b> : prévisions de la station, en bas, au milieu ou en haut selon l'altitude
     choisie.</li></ul><p>Ces sites ne font pas le calcul de température humide de cette page : leurs « températures » sont celles de l'air.</p>`],
   calTotal: ["Temps de fonctionnement estimé", `<p>Pour chaque altitude, le nombre d'heures des 15 prochains jours où l'on peut
@@ -3155,7 +3198,7 @@ const INFO = {
     <p>C'est une estimation météo : elle ne tient pas compte de l'eau, de l'électricité ni des pannes.</p>`],
   cal: ["Calendrier", `<p>Comme le calendrier de l'iPhone : une colonne par jour de la semaine (lundi → dimanche), un petit carré
     par date, pour les 15 prochains jours. La date du jour est en rouge.</p><ul><li><b>Dans chaque carré</b> : une mini-barre par
-    altitude, de 2200 m (en haut) à 1450 m (en bas), sur la journée de 0 h à 24 h. Elle s'allume aux heures où l'on peut faire
+    altitude, de ${ALTS[ALTS.length - 1].alt} m (en haut) à ${ALTS[0].alt} m (en bas), sur la journée de 0 h à 24 h. Elle s'allume aux heures où l'on peut faire
     tourner l'installation (au moins 50 % des scénarios). L'altitude choisie a la barre la plus épaisse.</li><li><b>En bas du carré</b> :
     les heures de fonctionnement et 💧 l'humidité moyenne du jour, à l'altitude choisie.</li><li><b>Le point</b> : sûreté de la prévision (vert sûre, orange moyenne,
     rouge incertaine).</li></ul><p>Touchez un carré : la journée s'affiche en grand en dessous, avec les heures exactes. Touchez ensuite
@@ -3166,9 +3209,9 @@ const INFO = {
     choisie, en vert s'il pleut.</li></ul><p>Elles sont calculées à partir des températures et de l'humidité en altitude de chaque modèle
     (AROME, ARPEGE, ECMWF, ICON, GFS, UKMO) : iso 0 là où la température passe à 0 °C, limite pluie-neige là où la température humide
     passe à +1 °C. Précision d'environ 100 à 300 m. « Moyenne des modèles » montre la moyenne et, en zone claire, l'écart entre modèles.</p>`],
-  inv: ["Inversions : vallée ↔ station", `<p>Les prévisions habituelles des 6 altitudes sont corrigées par Open-Meteo avec un gradient standard
+  inv: ["Inversions : vallée ↔ station", `<p>Les prévisions habituelles des ${ALTS.length} altitudes sont corrigées par Open-Meteo avec un gradient standard
     (environ −0,65 °C par 100 m) : elles ne peuvent pas montrer d'inversion. Ici, on prend le modèle le plus fin (AROME HD, mailles de 1,3 km ;
-    sinon AROME 2,5 km) <b>sans correction</b>, à 5 points du fond de la vallée de Luchon jusqu'au haut de la station. Les altitudes sont celles du
+    sinon AROME 2,5 km) <b>sans correction</b>, à 5 points du fond de la ${SIM_ALTS[SIM_ALTS.length - 1].name.replace(/\s*\(.*/, "")} (${SIM_ALTS[SIM_ALTS.length - 1].name.replace(/.*\((.*)\)/, "$1")}) jusqu'au haut de la station. Les altitudes sont celles du
     relief du modèle (un peu lissé).</p><ul><li><b>Zone orange</b> : inversion, la température monte d'au moins 0,5 °C en montant (plus c'est
     foncé, plus elle est forte).</li><li>Le détail donne la température et l'humidité à chaque point, et la variation de la vallée à la station
     (normale : environ −0,5 à −0,8 °C par 100 m ; plus faible : air froid en vallée).</li></ul><p>Prévision à environ 2 jours (portée d'AROME).
@@ -3191,7 +3234,7 @@ const INFO = {
     seules les heures restantes comptent.</p>`],
   canons: ["Canons : démarrage de l'installation", `<p>Règle de démarrage : <b>au moins 25 canons à −3 °C de température humide
     ou moins</b> (et un vent sous le seuil de l'onglet Réglages).</p><ul><li>Le calcul se fait <b>d'après les prévisions</b> (après
-    « Calculer ») : air et hygrométrie prévus à 1800 m, variation de température avec l'altitude prévue par les modèles, puis température
+    « Calculer ») : air et hygrométrie prévus à ${SIM_REF} m, variation de température avec l'altitude prévue par les modèles, puis température
     humide à l'altitude de chacun des 203 canons. Il ne dépend pas des curseurs du simulateur.</li><li><b>Jour par jour</b> : le jour est celui choisi dans le calendrier
     (toucher un carré ou un jour ici change les deux) ; les barres donnent, heure par heure, le nombre de canons prêts (vert : démarrage possible ;
     orange : assez de canons mais trop de vent). Touchez une barre pour voir le plan à cette heure. Le nombre sous chaque jour = heures
@@ -3207,14 +3250,14 @@ const INFO = {
     environ <b>+0,4 °C par 100 W/m²</b> en plus (pente face au soleil), ou en moins (à l'ombre), effet réduit par le vent et limité à ±3 °C.
     C'est une estimation, à comparer avec vos relevés. La nuit ou par ciel couvert, pas d'effet. Anneau jaune sur le plan : canon au soleil.</li></ul><p>Positions : fichier des
     canons ; altitudes : relief Copernicus (90 m). Les prévisions utilisent les modèles choisis dans Réglages.</p>`],
-  simu: ["Simulateur de température humide", `<p>Choisissez l'<b>altitude de référence</b> (650, 1450, 1800 ou 2100 m : là où
+  simu: ["Simulateur de température humide", `<p>Choisissez l'<b>altitude de référence</b> (${SIM_ALTS.map(a => a.alt).reverse().join(", ").replace(/, (\d+)$/, " ou $1")} m : là où
     vous lisez la température, par exemple sur un thermomètre), puis réglez la température de l'air (dite « sèche ») et l'hygrométrie avec
     les curseurs (ou − / +) : la température humide s'affiche en haut, en couleur selon le niveau (limite, production, excellent),
     par rapport au seuil de l'onglet Réglages.</p><p>La ligne du dessous indique la température de l'air à ne pas dépasser pour
     atteindre le seuil avec cette hygrométrie. « Utiliser les prévisions actuelles » reprend les valeurs prévues pour l'heure en
     cours (après « Calculer »).</p><p>Le vent n'est pas pris en compte ici.</p>`],
   simuProfil: ["Profil de la montagne", `<p>À partir des réglages à l'altitude de référence (encadrée sur le schéma), le simulateur estime l'air, l'hygrométrie et la
-    température humide à 650 m (vallée de Luchon), 1450 m, 1800 m et 2100 m. Les valeurs sont écrites sur le schéma et dans la liste.</p>
+    température humide à ${SIM_ALTS.slice().reverse().map(a => a.alt + " m" + (a.alt === SIM_VALLEY ? " (" + a.name + ")" : "")).join(", ")}. Les valeurs sont écrites sur le schéma et dans la liste.</p>
     <ul><li><b>Variation de la température avec l'altitude</b> : elle est <b>calculée automatiquement</b> selon la température et
     l'hygrométrie. Dans un air saturé (100 %), la température baisse d'environ 0,5 à 0,8 °C par 100 m (moins quand il fait doux, plus
     par grand froid) ; dans un air très sec, jusqu'à 0,98 °C par 100 m ; entre les deux, la valeur suit l'hygrométrie.
@@ -3230,7 +3273,7 @@ const INFO = {
     automatique. Au-dessous de la plus basse : variation mesurée prolongée, sauf en inversion où la température est gardée égale (on ne sait
     pas jusqu'où descend l'air froid).</p>`],
   missing: ["Modèles indisponibles", `<p>Modèles qui n'ont pas répondu à ce calcul : panne du service, quota gratuit dépassé
-    (10 000 demandes par jour et par connexion) ou pas de données pour Superbagnères. Les autres modèles sont utilisés normalement.
+    (10 000 demandes par jour et par connexion) ou pas de données pour ${DOM.name}. Les autres modèles sont utilisés normalement.
     Réessayez plus tard.</p>`]
 };
 function infoContent(k){
@@ -3409,10 +3452,10 @@ document.getElementById("tab-simu").addEventListener("click", ev => {
   else if(ev.target.closest("#simAuto")){ sim.src = "auto"; renderSimu(); }
   else if(ev.target.closest("#simInvUse")){
     // prévisions à la référence + fond de vallée en 2e mesure
-    const fc = simForecast(), fv = simForecast(650);
+    const fc = simForecast(), fv = simForecast(SIM_VALLEY);
     if(fc && fv){ sim.T = fc.T; sim.RH = fc.RH; sim.src = fc.G != null ? "prevu" : "auto"; if(fc.G != null) sim.Gfc = fc.G;
-      if(sim.ref === 650) sim.ref = SIM_REF;
-      sim.two = true; sim.alt2 = 650; sim.T2 = fv.T; sim.RH2 = Math.round(fv.RH); sim.rh2 = true; renderSimu(); } }
+      if(sim.ref === SIM_VALLEY) sim.ref = SIM_REF;
+      sim.two = true; sim.alt2 = SIM_VALLEY; sim.T2 = fv.T; sim.RH2 = Math.round(fv.RH); sim.rh2 = true; renderSimu(); } }
   else if(ev.target.closest("button[data-sim2alt]")){ sim.alt2 = +ev.target.closest("button[data-sim2alt]").dataset.sim2alt; renderSimu(); }
   else if(ev.target.closest("[data-simref]")){
     // les valeurs réglées (air, hygrométrie) sont gardées : elles valent désormais pour la nouvelle altitude de référence
@@ -3454,11 +3497,34 @@ document.getElementById("btnReset").addEventListener("click", () => { Object.ass
   document.getElementById("checkTw").textContent = temp(tw);
   if(Math.abs(tw - (-3.3)) > 0.15) console.error("Contrôle température humide anormal :", tw);
 })();
+// Domaine skiable : textes, sélecteur, plan des canons (Superbagnères seulement)
+const FLAG_DOMAIN = "neigeSB.calculApresDomaine";
+(function setupDomain(){
+  document.getElementById("subTitle").textContent = "Quand démarrer la production de neige " + DOM.a;
+  document.title = DOM.id === "sb" ? "Neige SB" : "Neige SB – " + DOM.name;
+  const md = document.querySelector('meta[name="description"]'); if(md) md.content = "Quand démarrer la production de neige " + DOM.a + ", selon l'altitude.";
+  const d = DIAG_ALTS.slice().sort((a, b) => a - b);
+  document.querySelectorAll(".diagAlts").forEach(el => el.textContent = d.slice(0, -1).join(", ") + " et " + d[d.length - 1] + " m");
+  const ctl = document.getElementById("domCtl");
+  ctl.innerHTML = Object.values(DOMAINS).map(x => `<button type="button" data-dom="${x.id}" aria-pressed="${x.id === DOM.id}">${x.name}</button>`).join("");
+  ctl.addEventListener("click", ev => { const b = ev.target.closest("button[data-dom]"); if(!b || b.dataset.dom === DOM.id) return;
+    saveJSON(STORE_DOMAIN, b.dataset.dom);
+    if(results){ try{ sessionStorage.setItem(FLAG_DOMAIN, "1"); }catch(e){} }   // relance le calcul pour le nouveau domaine
+    location.replace(location.href.split("#")[0].split("?")[0]); });
+  if(!DOM.canons){
+    const sec = document.getElementById("secCanons");
+    [...sec.children].forEach(el => { if(el.tagName !== "H2") el.classList.add("hidden"); });
+    sec.querySelector("h2 .info").classList.add("hidden");
+    sec.insertAdjacentHTML("beforeend", `<p class="small muted">Le plan des canons n'est disponible que pour Superbagnères. Pour ${DOM.name},
+      envoyez le fichier des positions des canons (KMZ ou GPX) pour l'ajouter.</p>`);
+  }
+})();
 setupHomeIcon();
 syncInputs();
 showTab(loadJSON(STORE_TAB) || "resume");
 setMode(loadJSON(STORE_MODE) === "simple");
 setupUpdate();
+try{ if(sessionStorage.getItem(FLAG_DOMAIN) === "1"){ sessionStorage.removeItem(FLAG_DOMAIN); calculate(); } }catch(e){}
 document.getElementById("btnMode").addEventListener("click", () => { setMode(!document.body.classList.contains("simple")); scrollTo({top: 0}); });
 document.getElementById("btnFull").addEventListener("click", () => { setMode(false); showTab("resume", true); });
 render();

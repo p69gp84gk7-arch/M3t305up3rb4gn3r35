@@ -43,10 +43,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .upd-btn:disabled{opacity:.6}
 #appVersion{display:block;margin-top:4px}
 #status.err{color:var(--bad)}
-.dom-ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0 2px;padding:3px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
-.dom-ctl button{min-height:36px;border-radius:9px;border:0;background:none;font-weight:600;font-size:.95rem;color:var(--ink2)}
+.dom-ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 2px;padding:3px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.dom-ctl button{min-height:36px;border-radius:9px;border:0;background:none;font-weight:600;font-size:.88rem;color:var(--ink2);padding:2px 3px;line-height:1.15}
+@media (max-width:360px){ .dom-ctl button{font-size:.76rem;letter-spacing:-.01em} }
 .dom-ctl button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-@media (min-width:700px){ .dom-ctl{max-width:420px} }
+@media (min-width:700px){ .dom-ctl{max-width:520px} .dom-ctl button{font-size:.95rem} }
 .alts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .alts button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:3px 1px;line-height:1.1}
 .alts button b{display:block;font-size:.95rem}
@@ -813,6 +814,30 @@ const DOMAINS = {
     mf:{t:"Montagne Le Mourtis", u:"https://meteofrance.com/meteo-montagne/le-mourtis/313421"},
     mc:{pt:"lon=0.769&lat=42.906&ville=Le-Mourtis", page:null},
     sf:{id:"Le-Mourtis", mid:1500, top:1700}
+  },
+  bo: {
+    id:"bo", name:"Bourg-d'Oueil", a:"à Bourg-d'Oueil",
+    // Petite station (environ 1350 à 1600 m, téléski du Costo 1388 → 1451 m). Points placés sur le relief Copernicus 90 m,
+    // sur la pente au sud du village (42,860 N, 0,499 E). À confirmer sur place.
+    alts: [
+      {alt:1350, lat:42.8564, lon:0.4991, name:"bas de station", short:"bas"},
+      {alt:1400, lat:42.8556, lon:0.4987, name:"", short:""},
+      {alt:1450, lat:42.8551, lon:0.4984, name:"milieu", short:"milieu"},
+      {alt:1500, lat:42.8544, lon:0.4981, name:"", short:""},
+      {alt:1600, lat:42.8531, lon:0.4974, name:"haut de station", short:"haut"}
+    ],
+    ref:1450, diag:[1600, 1450, 1350],
+    simAlts: [{alt:1600, name:"haut de station"}, {alt:1450, name:"milieu"}, {alt:1350, name:"bas de station"}, {alt:650, name:"vallée (Luchon)"}],
+    inv: [
+      // la station est petite : le modèle la voit en une ou deux mailles ; on suit plutôt l'air de Luchon jusqu'au village
+      {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"}, {lat:42.8050, lon:0.5650, name:"versant vers Oueil"},
+      {lat:42.8375, lon:0.5450, name:"vallée d'Oueil (aval)"}, {lat:42.8575, lon:0.5000, name:"village"}, {lat:42.8551, lon:0.4984, name:"station"}
+    ],
+    sun:[42.8550, 0.4985], canons:false,
+    // pas de bulletin montagne Météo-France ni de page Snow-forecast pour cette station : prévision de la commune
+    mf:{mont:false, t:"Prévisions de Bourg-d'Oueil", u:"https://meteofrance.com/previsions-meteo-france/bourg-d-oueil/31110"},
+    mc:{pt:"lon=0.498&lat=42.855&ville=Bourg-d-Oueil", page:null},
+    sf:null
   }
 };
 const STORE_DOMAIN = "neigeSB.domaine";
@@ -1384,7 +1409,7 @@ const MC_PT = DOM.mc.pt;
 function siteLinks(){
   const A = ALTS[selAlt];
   const mb = (page) => `https://www.meteoblue.com/fr/meteo/${page}/${A.lat.toFixed(3)}N${A.lon.toFixed(3)}E${A.alt}_Europe%2FParis`;
-  const sf = A.alt < DOM.sf.mid ? ["bot", "bas"] : A.alt < DOM.sf.top ? ["mid", "milieu"] : ["top", "haut"];
+  const sf = !DOM.sf ? null : A.alt < DOM.sf.mid ? ["bot", "bas"] : A.alt < DOM.sf.top ? ["mid", "milieu"] : ["top", "haut"];
   return [
     {site:"Météo-France", t:DOM.mf.t, u:DOM.mf.u},
     {site:"Meteociel", t:"Diagramme GFS : 30 scénarios", u:"https://www.meteociel.fr/cartes_obs/gens_display.php?ext=1&" + MC_PT},
@@ -1392,7 +1417,7 @@ function siteLinks(){
     ...(DOM.mc.page ? [{site:"Meteociel", t:"AROME heure par heure", u:`https://www.meteociel.fr/previsions-arome-1h/${DOM.mc.page}.htm`}] : []),
     {site:"Meteoblue", t:`Semaine à ${A.alt} m`, u:mb("semaine")},
     {site:"Meteoblue", t:`Comparaison des modèles à ${A.alt} m`, u:mb("prevision/multimodel")},
-    {site:"Snow-forecast", t:`${DOM.name}, ${sf[1]} de station`, u:`https://www.snow-forecast.com/resorts/${DOM.sf.id}/6day/${sf[0]}`},
+    ...(sf ? [{site:"Snow-forecast", t:`${DOM.name}, ${sf[1]} de station`, u:`https://www.snow-forecast.com/resorts/${DOM.sf.id}/6day/${sf[0]}`}] : []),
     ...(DOM.mc.page ? [{site:"Meteociel", t:"Tendances à 10 jours", u:`https://www.meteociel.fr/tendances/${DOM.mc.page}.htm`}] : [])
   ];
 }
@@ -3188,10 +3213,10 @@ const INFO = {
     scénarios dit oui (démarrage → dernière heure favorable). En dessous : la sûreté de la prévision.</p><p>Le calcul suit les seuils et les
     modèles choisis dans le mode complet (onglet Réglages).</p>`],
   liens: ["Autres sites météo", `<p>Ces boutons ouvrent les pages de ${DOM.name} sur d'autres sites, dans un nouvel onglet du
-    navigateur, pour comparer.</p><ul><li><b>Météo-France</b> : bulletin montagne officiel (${DOM.mf.t}).</li>
+    navigateur, pour comparer.</p><ul><li><b>Météo-France</b> : ${DOM.mf.mont === false ? "prévisions de la commune (pas de bulletin montagne pour cette station)" : "bulletin montagne officiel (" + DOM.mf.t + ")"}.</li>
     <li><b>Meteociel</b> : le diagramme d'ensemble GFS à 30 scénarios et celui d'AROME ensemble (Météo-France)${DOM.mc.page ? ", les prévisions AROME heure par heure et les tendances à 10 jours" : ""}.</li><li><b>Meteoblue</b> : prévisions et comparaison de modèles
-    calculées pour l'altitude choisie.</li><li><b>Snow-forecast</b> : prévisions de la station, en bas, au milieu ou en haut selon l'altitude
-    choisie.</li></ul><p>Ces sites ne font pas le calcul de température humide de cette page : leurs « températures » sont celles de l'air.</p>`],
+    calculées pour l'altitude choisie.</li>${DOM.sf ? `<li><b>Snow-forecast</b> : prévisions de la station, en bas, au milieu ou en haut selon l'altitude
+    choisie.</li>` : ""}</ul><p>Ces sites ne font pas le calcul de température humide de cette page : leurs « températures » sont celles de l'air.</p>`],
   calTotal: ["Temps de fonctionnement estimé", `<p>Pour chaque altitude, le nombre d'heures des 15 prochains jours où l'on peut
     allumer l'installation : heures où au moins la moitié des scénarios disent « production possible » (seuils de l'onglet Réglages).</p>
     <p>Partie bleu vif : les 7 premiers jours, plus sûrs. Partie bleu sombre : les jours 8 à 15, à prendre comme une tendance.</p>
@@ -3506,7 +3531,8 @@ const FLAG_DOMAIN = "neigeSB.calculApresDomaine";
   const d = DIAG_ALTS.slice().sort((a, b) => a - b);
   document.querySelectorAll(".diagAlts").forEach(el => el.textContent = d.slice(0, -1).join(", ") + " et " + d[d.length - 1] + " m");
   const ctl = document.getElementById("domCtl");
-  ctl.innerHTML = Object.values(DOMAINS).map(x => `<button type="button" data-dom="${x.id}" aria-pressed="${x.id === DOM.id}">${x.name}</button>`).join("");
+  ctl.style.gridTemplateColumns = `repeat(${Object.keys(DOMAINS).length}, minmax(0, 1fr))`;
+  ctl.innerHTML = Object.values(DOMAINS).map(x => `<button type="button" data-dom="${x.id}" aria-pressed="${x.id === DOM.id}">${x.name.replace(/-/g, "\u2011")}</button>`).join("");
   ctl.addEventListener("click", ev => { const b = ev.target.closest("button[data-dom]"); if(!b || b.dataset.dom === DOM.id) return;
     saveJSON(STORE_DOMAIN, b.dataset.dom);
     if(results){ try{ sessionStorage.setItem(FLAG_DOMAIN, "1"); }catch(e){} }   // relance le calcul pour le nouveau domaine

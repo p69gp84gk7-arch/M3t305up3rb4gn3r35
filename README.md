@@ -64,29 +64,34 @@ La même page s'adapte à la taille de l'écran :
 
 Avec une souris, les boutons s'éclairent au survol.
 
-## Choix du domaine : Superbagnères ou Le Mourtis
+## Choix du domaine : Superbagnères, Le Mourtis ou Bourg-d'Oueil
 
-En haut de la page, deux boutons choisissent le domaine skiable : **Superbagnères** ou **Le Mourtis**. Le choix est gardé
+En haut de la page, trois boutons choisissent le domaine skiable : **Superbagnères**, **Le Mourtis** ou **Bourg-d'Oueil**. Le choix est gardé
 dans le téléphone ; en changer recharge la page et relance le calcul si des prévisions étaient affichées. On peut aussi
-ouvrir directement un domaine avec `?domaine=sb` ou `?domaine=mo` à la fin de l'adresse.
+ouvrir directement un domaine avec `?domaine=sb`, `?domaine=mo` ou `?domaine=bo` à la fin de l'adresse.
 
-Tout est calculé de la même façon pour les deux domaines (prévisions, calendrier, graphiques, tableaux, simulateur,
+Tout est calculé de la même façon pour les trois domaines (mêmes modèles météo) (prévisions, calendrier, graphiques, tableaux, simulateur,
 inversions, soleil), avec leurs propres points :
 
-| | Superbagnères | Le Mourtis |
-|---|---|---|
-| Altitudes | 1450, 1800, 1900, 2000, 2100, 2200 m | 1380 (bas), 1500, 1600 (milieu), 1700, 1800 m (haut) |
-| Référence (contrôle des modèles, iso 0, simulateur, canons) | 1800 m (plateau) | 1600 m (milieu) |
-| Simulateur | 650 (vallée de Luchon), 1450, 1800, 2100 m | 520 (vallée de Saint-Béat), 1380, 1600, 1800 m |
-| Inversions (AROME HD) | vallée de Luchon → haut de station | vallée de Saint-Béat → haut de station |
-| Plan des canons | oui (203 canons) | non : fichier des canons à fournir |
-| Liens | Météo-France, Meteociel (diagrammes, AROME, tendances), Meteoblue, Snow-forecast | Météo-France (« Le Mourtis »), Meteociel (diagrammes), Meteoblue, Snow-forecast |
+| | Superbagnères | Le Mourtis | Bourg-d'Oueil |
+|---|---|---|---|
+| Altitudes | 1450, 1800, 1900, 2000, 2100, 2200 m | 1380 (bas), 1500, 1600 (milieu), 1700, 1800 m (haut) | 1350 (bas), 1400, 1450 (milieu), 1500, 1600 m (haut) |
+| Référence (contrôle des modèles, iso 0, simulateur, canons) | 1800 m (plateau) | 1600 m (milieu) | 1450 m (milieu) |
+| Simulateur | 650 (vallée de Luchon), 1450, 1800, 2100 m | 520 (vallée de Saint-Béat), 1380, 1600, 1800 m | 650 (vallée de Luchon), 1350, 1450, 1600 m |
+| Inversions (AROME HD) | vallée de Luchon → haut de station | vallée de Saint-Béat → haut de station | vallée de Luchon → vallée d'Oueil → village et station |
+| Plan des canons | oui (203 canons) | non : fichier des canons à fournir | non |
+| Liens | Météo-France, Meteociel (diagrammes, AROME, tendances), Meteoblue, Snow-forecast | Météo-France (« Le Mourtis »), Meteociel (diagrammes), Meteoblue, Snow-forecast | Météo-France (prévisions de la commune : pas de bulletin montagne), Meteociel (diagrammes), Meteoblue ; pas de page Snow-forecast |
 
 Points du Mourtis : placés sur la ligne de pente principale, de la base (≈ 1380 m) au sommet (≈ 1800 m), à l'aide du
 relief Copernicus 90 m, autour des coordonnées de Snow-forecast (42,91 N, 0,75 E ; base 1380, milieu 1590, haut 1800 m).
 **Ils sont à confirmer sur place** (comme le point 1450 m de Superbagnères) : la prévision est de toute façon recalculée à
 l'altitude exacte. Meteociel n'a pas été joignable pour trouver le numéro de page du Mourtis : seuls ses diagrammes (par
 coordonnées) sont proposés.
+
+Points de Bourg-d'Oueil : petite station d'environ 1350 à 1600 m (dépliant du Département ; téléski du Costo de 1388 à
+1451 m). Les points sont placés sur le relief Copernicus 90 m, sur la pente au sud du village (42,860 N, 0,499 E), **à
+confirmer sur place**. Le modèle AROME HD voit la station en une ou deux mailles : le graphique des inversions suit donc
+l'air de la vallée de Luchon jusqu'au village, par la vallée d'Oueil.
 
 ## Ce que montre la page
 

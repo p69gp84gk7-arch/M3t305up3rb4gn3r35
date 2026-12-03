@@ -218,6 +218,33 @@ Toucher une heure affiche toutes les valeurs (air, humide, humidité, soleil, ve
 pluie-neige, canons prêts) et un **croisement** : ce qui empêche de produire (« trop doux » avec l'air qu'il faudrait pour
 cette humidité, « vent trop fort ») ou ce qui aide (« air sec »).
 
+## Correction locale : nébulosité et relief
+
+Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. La **correction locale** (onglet Réglages,
+cochée par défaut, mémorisée) rapproche les prévisions de ce qu'on mesure sur le terrain, à chaque point d'altitude et
+pour chaque scénario :
+
+- **Nuit claire** (et lever ou coucher du soleil) : par ciel clair et vent faible, la neige se refroidit en rayonnant vers
+  le ciel ; l'air froid s'écoule et s'accumule dans les creux. Correction = −1,5 °C × ciel clair × facteur relief ÷ (1 +
+  (vent/8 km/h)²). Ciel clair = 1 − (nuages bas + 0,7 × moyens + 0,3 × hauts), prévus par le meilleur modèle Open-Meteo
+  (même demande que le soleil : aucun appel en plus). Facteur relief = (1 − TPI/100, entre 0,5 et 1,6) × (0,5 + 0,5 × ciel
+  visible) : un creux (TPI négatif) refroidit plus, une bosse ou un replat dominant moins.
+- **Jour** : pente face au soleil plus chaude, pente à l'ombre ou cachée par les montagnes plus froide (même calcul que
+  pour les canons : 0,004 °C par W/m², réduit par le vent).
+- Correction limitée de −4 à +3 °C ; l'humidité suit (même quantité d'eau dans l'air) ; la température humide et les
+  chances sont recalculées. Les **canons** reçoivent la différence entre leur propre relief et celui du point de référence.
+- **Relief** (Copernicus 90 m, calculé une fois pour toutes) pour chaque point et chaque canon : pente, exposition, hauteur
+  des montagnes tous les 10° jusqu'à 25 km, **TPI** (altitude du point moins altitude moyenne entre 100 et 500 m autour :
+  creux négatif, bosse positive) et part de **ciel visible**. La liste est affichée dans Réglages.
+- Affichage : ligne de **nébulosité** dans le Récapitulatif, « correction locale » dans le détail de l'heure (Récapitulatif,
+  Heure par heure) et parmi les raisons du croisement (« nuit claire », « soleil sur la pente »).
+- Coefficients **estimés**, à comparer avec vos thermomètres.
+
+**Points de Superbagnères replacés.** En calculant le relief, il est apparu que les anciens points tombaient sur le terrain
+entre 1460 et 1820 m seulement (le « 1800 m plateau » était à 1553 m). Ils sont maintenant à la position de canons de la
+bonne altitude : 1450 m = canon n° 3, 1800 m = canon n° 120 (plateau), 1900 m = n° 203, 2000 m = n° 211, 2100 m = n° 217,
+2200 m = crête au-dessus du n° 219. Les prévisions viennent ainsi des bonnes mailles des modèles.
+
 ## Humidité de l'air (hygrométrie)
 
 Un air sec est favorable à la neige de culture : la température humide est plus basse que celle de l'air.

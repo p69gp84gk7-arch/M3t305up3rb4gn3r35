@@ -93,6 +93,26 @@ Points de Bourg-d'Oueil : petite station d'environ 1350 à 1600 m (dépliant du 
 confirmer sur place**. Le modèle AROME HD voit la station en une ou deux mailles : le graphique des inversions suit donc
 l'air de la vallée de Luchon jusqu'au village, par la vallée d'Oueil.
 
+## Chargement des prévisions (fiabilité)
+
+Chaque calcul demande environ 30 prévisions à Open-Meteo (6 ensembles, 17 modèles fins, 6 modèles en altitude, le soleil et
+les inversions), près de 8 Mo. Pour éviter que des modèles manquent ou disparaissent d'un calcul à l'autre :
+
+- **File d'attente** : 4 demandes lourdes à la fois au plus (le soleil et les inversions, légers, en plus), les plus légères
+  d'abord. Open-Meteo limite le nombre de demandes par minute : tout envoyer d'un coup faisait échouer certains modèles.
+- **Délais** : 90 s pour les ensembles (jusqu'à 1,5 Mo), 45 s pour les autres (avant : 30 s pour tous).
+- **Nouveaux essais** : jusqu'à 2 en cas de coupure, de délai dépassé ou de panne du serveur ; si la limite par minute est
+  atteinte, on attend une minute et on réessaie. Quota de l'heure ou du jour : pas de nouvel essai.
+- **Mémoire dans le téléphone** (IndexedDB) : chaque réponse est gardée 48 h.
+  - « Calculer » reprend une réponse de moins de 20 min sans la redemander (plus de doubles demandes en touchant deux fois).
+  - Si un modèle ne répond pas, on reprend **sa dernière réponse de moins de 12 h** au lieu de le perdre (« secours »).
+  - « Mettre à jour » redemande tout (avec le même secours en cas d'échec).
+- Un seul calcul à la fois. Un modèle choisi pour les courbes qui manque à un calcul reste choisi.
+- **Compilation** (Réglages › Chargement des modèles) : pour chaque modèle, comment il a été chargé (✔ téléchargé, ↺ mémoire,
+  ⚠ secours avec l'âge de la réponse, ✗ échec et la raison), le nombre d'essais et la durée, le nombre de scénarios, la
+  maille, la portée (heures de prévision, jusqu'à quel jour) et une description. La ligne d'état résume ce qui vient de la
+  mémoire ou du secours.
+
 ## Ce que montre la page
 
 La page est rangée en **6 onglets**, avec une barre en bas de l'écran. Le bouton **Calculer** et le choix de

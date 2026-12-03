@@ -351,6 +351,13 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-start.no{border-color:#ec835a}.can-start.no .t{color:#ec835a}
 .can-start.maybe{border-color:#fab219}.can-start.maybe .t{color:#fab219}
 .can-start .d{color:var(--ink2);font-size:.9rem;margin-top:4px}
+.load-t{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
+.load-t th:first-child,.load-t td:first-child{width:38%}
+.load-t td,.load-t th{white-space:normal;overflow-wrap:anywhere}
+.load-t th,.load-t td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.load-t th{color:var(--muted);font-weight:600}
+.load-t .ok{color:#3fc43f}.load-t .mem{color:#6da7ec}.load-t .sec{color:#fab219}.load-t .ko{color:#ec835a}
+.load-t details summary{cursor:pointer;color:var(--ink2)}
 .recap-info{font-size:.92rem;line-height:1.5}
 .recap-info .why{margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--card2);border-left:3px solid var(--line)}
 .recap-info .why.ok{border-left-color:#3fc43f}.recap-info .why.no{border-left-color:#ec835a}
@@ -688,6 +695,13 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
           </div>
         </div>
         <button type="button" class="link" id="btnReset">Revenir aux valeurs par défaut (−2,5 °C et 15 km/h)</button>
+      </details>
+    </section>
+
+    <section id="secLoad">
+      <details id="loadBox">
+        <summary>Chargement des modèles <button type="button" class="info" data-info="load" aria-label="Explication" aria-expanded="false">i</button> <span id="loadSum" class="small muted" style="font-weight:400"></span></summary>
+        <div id="loadTable" class="small"></div>
       </details>
     </section>
 
@@ -1030,25 +1044,87 @@ function buildURL(base, model){
   ];
   return base + "?" + q.join("&");
 }
-async function fetchJSON(url, timeoutMs){
+async function fetchJSON(url, timeoutMs){ return (await fetchJSONText(url, timeoutMs)).body; }
+async function fetchJSONText(url, timeoutMs){
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  const err = (msg, kind) => Object.assign(new Error(msg), {kind});
   try{
     const res = await fetch(url, {signal: ctl.signal});
+    const text = await res.text();
     let body = null;
-    try{ body = await res.json(); }catch(e){}
+    try{ body = JSON.parse(text); }catch(e){}
     if(!res.ok || (body && body.error)){
       const reason = body && body.reason ? body.reason : "erreur " + res.status;
-      throw new Error(res.status === 429 ? "trop de demandes aujourd'hui (quota Open-Meteo)" : reason);
+      if(res.status === 429 || /limit exceeded/i.test(reason)){
+        if(/minute/i.test(reason)) throw err("limite de demandes par minute atteinte", "minute");
+        if(/hour/i.test(reason)) throw err("limite de demandes par heure atteinte (quota Open-Meteo)", "hour");
+        throw err("quota du jour atteint (Open-Meteo)", "day");
+      }
+      throw err(reason, res.status >= 500 ? "server" : "data");
     }
-    if(!body) throw new Error("réponse illisible");
-    return body;
+    if(!body) throw err("réponse illisible", "server");
+    return {body, text};
   }catch(e){
-    if(e.name === "AbortError") throw new Error("pas de réponse (délai dépassé)");
-    if(e instanceof TypeError) throw new Error("pas de connexion");
+    if(e.name === "AbortError") throw err("pas de réponse (délai dépassé)", "timeout");
+    if(e instanceof TypeError) throw err("pas de connexion", "network");
     throw e;
   }finally{ clearTimeout(timer); }
 }
+
+/* ---------- Chargement fiable : file d'attente, nouveaux essais, mémoire des dernières réponses ---------- */
+// - 4 demandes à la fois au plus (Open-Meteo limite le nombre de demandes par minute ; les ensembles pèsent jusqu'à 1,5 Mo) ;
+// - délai de 90 s pour les ensembles, 45 s pour les autres ; jusqu'à 2 nouveaux essais (pas de réseau, délai, serveur) ;
+//   limite par minute : on attend une minute puis on réessaie ;
+// - chaque réponse est gardée dans le téléphone (IndexedDB) : « Calculer » la reprend si elle a moins de 20 min (pas de
+//   nouvelle demande), et si un modèle ne répond pas, on reprend sa dernière réponse de moins de 12 h au lieu de le perdre ;
+//   « Mettre à jour » redemande tout.
+const NET = {conc: 4, retries: 2, fresh: 20 * 60e3, backup: 12 * 3600e3, keep: 48 * 3600e3, minuteWait: 62000};
+const loadLog = [];   // compte rendu du dernier chargement (compilation des modèles)
+let netForce = false, netWaitNote = "";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const idb = (() => { let dbP = null;
+  const open = () => dbP || (dbP = new Promise((ok, ko) => { try{ const r = indexedDB.open("neigeSB", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("rep"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }catch(e){ ko(e); } }));
+  const tx = (mode, fn) => open().then(db => new Promise((ok, ko) => { const t = db.transaction("rep", mode), st = t.objectStore("rep"), q = fn(st);
+    t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
+  return {
+    get: k => tx("readonly", st => st.get(k)).catch(() => null),
+    put: (k, v) => tx("readwrite", st => st.put(v, k)).catch(() => null),
+    prune: () => open().then(db => new Promise(ok => { const t = db.transaction("rep", "readwrite"), st = t.objectStore("rep"), c = st.openCursor();
+      c.onsuccess = () => { const cur = c.result; if(!cur){ ok(); return; } if(!cur.value || Date.now() - cur.value.t > NET.keep) cur.delete(); cur.continue(); };
+      t.onerror = () => ok(); })).catch(() => null)
+  }; })();
+// une demande, avec la mémoire et les nouveaux essais ; renvoie {body, src: "réseau" | "mémoire" | "secours", age, tries, ms, err}
+async function fetchReliable(url, timeoutMs){
+  const t0 = Date.now(), cached = await idb.get(url), age = cached ? Date.now() - cached.t : null;
+  if(cached && !netForce && age < NET.fresh){ try{ return {body: JSON.parse(cached.body), src: "mémoire", age, tries: 0, ms: Date.now() - t0}; }catch(e){} }
+  let last = null, tries = 0;
+  for(let k = 0; k <= NET.retries; k++){
+    tries++;
+    try{
+      const r = await fetchJSONText(url, timeoutMs);
+      idb.put(url, {t: Date.now(), body: r.text});
+      return {body: r.body, src: "réseau", age: 0, tries, ms: Date.now() - t0};
+    }catch(e){
+      last = e;
+      if(e.kind === "day" || e.kind === "hour" || e.kind === "data") break;   // inutile de réessayer tout de suite
+      if(k === NET.retries) break;
+      if(e.kind === "minute"){ netWaitNote = "Limite de demandes par minute atteinte : nouvel essai dans une minute…"; await sleep(NET.minuteWait); netWaitNote = ""; }
+      else await sleep(1500 * (k + 1));
+    }
+  }
+  if(cached && age < NET.backup){ try{ return {body: JSON.parse(cached.body), src: "secours", age, tries, ms: Date.now() - t0, err: last.message}; }catch(e){} }
+  throw Object.assign(last, {tries, ms: Date.now() - t0});
+}
+// exécute les tâches avec au plus n en même temps
+async function runPool(items, n, fn){
+  const out = new Array(items.length); let next = 0;
+  async function worker(){ while(next < items.length){ const k = next++; try{ out[k] = {status: "fulfilled", value: await fn(items[k], k)}; }catch(e){ out[k] = {status: "rejected", reason: e}; } } }
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, worker));
+  return out;
+}
+function ageTxt(ms){ const m = Math.round(ms / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; }
 /* ---------- Iso 0 °C et limite pluie-neige (températures en altitude) ---------- */
 // Modèles qui fournissent température, humidité et altitude des niveaux de pression (testé le 25/11/2026).
 // AROME HD n'en fournit pas.
@@ -1138,7 +1214,8 @@ function parseInv(json, label){
 }
 async function fetchInv(){
   let err = null;
-  for(const m of INV_MODELS){ try{ return parseInv(await fetchJSON(invURL(m.id), 30000), m.label); }catch(e){ err = e; } }
+  for(const m of INV_MODELS){ try{ const r = await fetchReliable(invURL(m.id), 45000); logLoad({label: "Inversions · " + m.label, kind: "inv", id: m.id}, r);
+      return parseInv(r.body, m.label); }catch(e){ err = e; } }
   throw err;
 }
 // inversion à l'heure i : plus forte hausse de température en montant, et variation entre le fond de vallée et la station
@@ -1179,10 +1256,24 @@ let days = [];        // [{key, idx:[...]}]
 let results = null;   // résultats par altitude
 let fetchedAt = "";
 
-async function calculate(){
+let calcRunning = false;
+function logLoad(meta, r, err){
+  const i = loadLog.findIndex(x => x.kind === meta.kind && x.id === meta.id);
+  const e = {label: meta.label, kind: meta.kind, id: meta.id, src: r ? r.src : "échec", age: r ? r.age : null, tries: r ? r.tries : (err && err.tries) || 0,
+    ms: r ? r.ms : (err && err.ms) || 0, err: r ? r.err || "" : err ? err.message : ""};
+  if(i >= 0) loadLog[i] = e; else loadLog.push(e);
+}
+async function calculate(force){
+  if(calcRunning) return;   // un seul calcul à la fois (évite les doubles demandes)
+  calcRunning = true; netForce = force === true; loadLog.length = 0;
+  try{ await calculateInner(); }
+  finally{ calcRunning = false; netForce = false; const b = document.getElementById("btnCalc"); b.disabled = false; b.textContent = "Calculer"; }
+}
+async function calculateInner(){
   const btn = document.getElementById("btnCalc");
   btn.disabled = true; btn.textContent = "Chargement…";
   setStatus("Demande des prévisions…");
+  idb.prune();
   const jobs = [
     ...ENS_MODELS.map(m => ({meta:m, kind:"ens", url:buildURL(ENS_API, m.id)})),
     ...DET_MODELS.map(m => ({meta:m, kind:"det", url:buildURL(DET_API, m.id)})),
@@ -1191,11 +1282,17 @@ async function calculate(){
   let done = 0;
   const sunP = fetchSun().catch(e => { console.info("Rayonnement solaire indisponible :", e.message); return null; });
   const invP = fetchInv().catch(e => { console.info("Profil vallée-station indisponible :", e.message); return null; });
-  const settled = await Promise.allSettled(jobs.map(j =>
-    fetchJSON(j.url, 30000).then(json => j.kind === "iso" ? parseIso(json, j.meta) : parseModel(json, j.meta, j.kind)).finally(() => {
-      done++; setStatus(`Prévisions reçues : ${done} / ${jobs.length}…`);
-    })
-  ));
+  // les plus légers d'abord, les ensembles (lourds) ensuite ; 4 demandes à la fois au plus
+  const order = jobs.map((j, k) => k).sort((a, b) => (jobs[a].kind === "ens") - (jobs[b].kind === "ens"));
+  const res = await runPool(order, NET.conc, async k => { const j = jobs[k];
+    try{
+      const r = await fetchReliable(j.url, j.kind === "ens" ? 90000 : 45000);
+      const parsed = j.kind === "iso" ? parseIso(r.body, j.meta) : parseModel(r.body, j.meta, j.kind);
+      parsed.load = r; logLoad({label: j.meta.label, kind: j.kind, id: j.meta.id}, r);
+      return parsed;
+    }catch(e){ logLoad({label: j.meta.label, kind: j.kind, id: j.meta.id}, null, e); throw e; }
+    finally{ done++; setStatus(netWaitNote || `Prévisions reçues : ${done} / ${jobs.length}…`); } });
+  const settled = new Array(jobs.length); order.forEach((k, n) => settled[k] = res[n]);
   const nowKey = parisNowKey();
   const ok = [], miss = [], isoOk = [];
   settled.forEach((r, i) => {
@@ -1239,13 +1336,18 @@ async function calculate(){
   if(miss.length) console.info("Modèles indisponibles :", miss.map(m => `${m.kind} ${m.id} : ${m.reason}`));
   if(!models.length){
     btn.disabled = false; btn.textContent = "Calculer";
-    setStatus("Aucune prévision reçue. Vérifiez la connexion et réessayez.", true); return;
+    renderLoad();
+    setStatus("Aucune prévision reçue. Vérifiez la connexion et réessayez (détail : Réglages › Chargement des modèles).", true); return;
   }
   setStatus("Calcul en cours…");
   await new Promise(r => setTimeout(r, 30));   // laisse le téléphone afficher le message
   applyLocal(); analyse(); render();
   const nEns = models.filter(m => m.kind === "ens").length, nDet = models.length - nEns;
-  statusMain = `${newVersionNote}Prévisions du ${dayLabel(todayKey, true)} à ${fetchedAt} · ${nEns} modèles d'ensemble, ${nDet} modèles fins, ${isoModels.length} pour l'iso 0`;
+  const mem = loadLog.filter(x => x.src === "mémoire"), sec = loadLog.filter(x => x.src === "secours");
+  statusMain = `${newVersionNote}Prévisions du ${dayLabel(todayKey, true)} à ${fetchedAt} · ${nEns} modèles d'ensemble, ${nDet} modèles fins, ${isoModels.length} pour l'iso 0` +
+    (mem.length ? ` · ${mem.length} repris de la mémoire (moins de 20 min)` : "") +
+    (sec.length ? ` · ⚠ ${sec.length} sans réponse, remplacé${sec.length > 1 ? "s" : ""} par leur dernière réponse (${ageTxt(Math.max(...sec.map(x => x.age)))})` : "") +
+    (missing.length ? ` · ${missing.length} indisponible${missing.length > 1 ? "s" : ""} (onglet Réglages › Chargement des modèles)` : "");
   showCalcStatus();
   newVersionNote = "";
   btn.disabled = false; btn.textContent = "Calculer";
@@ -1271,7 +1373,7 @@ async function updateApp(){
   }catch(e){
     // hors connexion (ou page ouverte en fichier local) : on garde la version actuelle et on relance seulement le calcul
     btn.disabled = false; btn.textContent = "⟳ Mettre à jour";
-    if(location.protocol === "file:") calculate();
+    if(location.protocol === "file:") calculate(true);
     else setStatus("Mise à jour impossible : pas de connexion. Réessayez plus tard.", true);
   }
 }
@@ -1285,7 +1387,7 @@ function setupUpdate(){
   saveJSON(STORE_VERSION, document.lastModified);
   if(flagged){
     newVersionNote = before && before !== document.lastModified ? "Nouvelle version de l'application installée (" + v + "). " : "Application à jour. ";
-    calculate();
+    calculate(true);   // « Mettre à jour » : on redemande toutes les prévisions (pas de reprise de la mémoire récente)
   }
 }
 let newVersionNote = "";   // message ajouté à la ligne d'état après une mise à jour
@@ -1565,7 +1667,7 @@ function renderAlts(){
     ` aria-label="${a.alt} mètres${a.name ? ", " + a.name : ""}"><b>${a.alt}</b><small>${a.short || "m"}</small></button>`).join("");
 }
 function render(){
-  renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts();
+  renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts(); renderLoad();
   document.querySelectorAll(".altName").forEach(el => el.textContent = ALTS[selAlt].alt + " m");
   document.querySelectorAll(".thrTw").forEach(el => el.textContent = temp(settings.tw).replace("+",""));
   document.querySelectorAll(".thrWind").forEach(el => el.textContent = num(settings.wind, 0) + " km/h");
@@ -2334,7 +2436,8 @@ function parseSun(json, src){
 async function fetchSun(){
   let err = null;
   for(const u of sunURLs()){
-    try{ return parseSun(await fetchJSON(u.url, 30000), u.src); }catch(e){ err = e; }
+    try{ const r = await fetchReliable(u.url, 45000); logLoad({label: "Soleil et nébulosité", kind: "sun", id: u.src}, r);
+      return parseSun(r.body, u.src); }catch(e){ err = e; }
   }
   throw err;
 }
@@ -2455,6 +2558,30 @@ function localTxt(L){
   if(L.rad < -0.2) why.push(L.clear > 0.7 ? "ciel clair" : "ciel en partie dégagé");
   if(L.sun > 0.2) why.push("pente au soleil"); else if(L.sun < -0.2) why.push("à l'ombre");
   return `correction locale ${sgnT(L.d)}${why.length ? " (" + why.join(", ") + ")" : ""}`;
+}
+// compilation : pour chaque modèle, comment il a été chargé, sa portée et ce qu'il est
+function renderLoad(){
+  const tbl = document.getElementById("loadTable"), sum = document.getElementById("loadSum");
+  if(!loadLog.length){ sum.textContent = ""; tbl.innerHTML = "<p class='muted'>Appuyez sur « Calculer » pour charger les prévisions.</p>"; return; }
+  const info = (kind, id) => kind === "ens" || kind === "det" ? MODEL_INFO[kind + ":" + id] || "" : kind === "iso" ? "Températures et humidité en altitude (niveaux de pression) : iso 0 °C, limite pluie-neige, variation avec l'altitude."
+    : kind === "sun" ? "Rayonnement solaire et nébulosité (nuages bas, moyens, hauts) : soleil sur les canons et correction locale." : "Températures sans correction d'altitude, de la vallée à la station : inversions.";
+  const kindTxt = {ens: "ensemble", det: "modèle fin", iso: "altitude", sun: "soleil", inv: "inversions"};
+  const order = {ens: 0, det: 1, iso: 2, sun: 3, inv: 4};
+  const rows = loadLog.slice().sort((a, b) => order[a.kind] - order[b.kind]).map(x => {
+    const m = (x.kind === "ens" || x.kind === "det") ? models.find(y => y.kind === x.kind && y.id === x.id) : x.kind === "iso" ? isoModels.find(y => y.id === x.id) : null;
+    const meta = (x.kind === "det" ? DET_MODELS : x.kind === "ens" ? ENS_MODELS : []).find(y => y.id === x.id);
+    const miss = missing.find(y => y.kind === x.kind && y.id === x.id);
+    const nScen = m && m.points ? m.points[REF_IDX].members.length : null;
+    const st = x.src === "réseau" ? `<span class="ok">✔ téléchargé</span> ${num(x.ms / 1000, 1)}\u00a0s${x.tries > 1 ? ` (${x.tries} essais)` : ""}`
+      : x.src === "mémoire" ? `<span class="mem">↺ mémoire</span> ${ageTxt(x.age)}`
+      : x.src === "secours" ? `<span class="sec">⚠ sans réponse</span> (${esc(x.err)}) : dernière réponse ${ageTxt(x.age)}`
+      : `<span class="ko">✗ échec</span> : ${esc(x.err)}${x.tries > 1 ? ` (${x.tries} essais)` : ""}`;
+    const use = miss ? (x.src === "échec" ? "" : `<span class="ko">non utilisé : ${esc(miss.reason)}</span>`) : m && m.validHours ? `${m.validHours}\u00a0h, jusqu'au ${dayLabel(m.lastTime.slice(0, 10), true)}` : "";
+    return `<tr><td><b>${esc(x.label)}</b><br><span class="muted">${kindTxt[x.kind]}${nScen > 1 ? ` · ${nScen} scénarios` : ""}${meta && meta.res ? " · " + meta.res : ""}</span></td>` +
+      `<td>${st}${use ? "<br>" + use : ""}<details><summary>infos</summary>${esc(info(x.kind, x.id))}</details></td></tr>`; }).join("");
+  const c = k => loadLog.filter(x => x.src === k).length;
+  sum.textContent = `${c("réseau")} téléchargés · ${c("mémoire")} mémoire · ${c("secours")} secours · ${c("échec")} échecs`;
+  tbl.innerHTML = `<table class="load-t"><thead><tr><th>Modèle</th><th>Chargement et portée</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderLocalPts(){
   document.getElementById("localOn").checked = localOn;
@@ -2846,7 +2973,7 @@ function curveVals(cd, f, h, fmt){ return cd.list.length ? `<br><span class="sma
 function renderCurves(){
   // tous les modèles disponibles pour ce calcul, même ceux qui ne sont pas utilisés pour les chances (Réglages)
   const used = usedModels(), avail = models.slice().sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "det" ? -1 : 1));
-  for(const k of [...curveSel]) if(!avail.some(m => mkey(m.kind, m.id) === k)) curveSel.delete(k);
+  // un modèle choisi qui manque à ce calcul reste choisi (il revient au calcul suivant) ; il est seulement ignoré
   document.getElementById("curveChips").innerHTML = `<button type="button" data-curve="" aria-pressed="${!curveSel.size}">Moyenne des modèles utilisés</button>` +
     avail.map(m => { const k = mkey(m.kind, m.id); return `<button type="button" data-curve="${k}" aria-pressed="${curveSel.has(k)}">${esc(m.label)}${m.kind === "ens" ? " (ens.)" : ""}</button>`; }).join("");
   document.getElementById("curvesSub").textContent = curveSel.size
@@ -3443,6 +3570,14 @@ const INFO = {
     choisie, en vert s'il pleut.</li></ul><p>Elles sont calculées à partir des températures et de l'humidité en altitude de chaque modèle
     (AROME, ARPEGE, ECMWF, ICON, GFS, UKMO) : iso 0 là où la température passe à 0 °C, limite pluie-neige là où la température humide
     passe à +1 °C. Précision d'environ 100 à 300 m. « Moyenne des modèles » montre la moyenne et, en zone claire, l'écart entre modèles.</p>`],
+  load: ["Chargement des modèles", `<p>Chaque calcul demande environ 30 prévisions à Open-Meteo (6 ensembles, 17 modèles fins, 6 modèles
+    en altitude, le soleil et les inversions), soit près de 8 Mo. Pour que ce soit fiable :</p><ul><li><b>4 demandes à la fois</b> au plus (Open-Meteo
+    limite le nombre de demandes par minute ; le soleil et les inversions, légers, en plus), les plus légères d'abord ;</li><li>délai de 90 s pour les ensembles, 45 s pour les autres ; <b>jusqu'à
+    2 nouveaux essais</b> en cas de coupure ; si la limite par minute est atteinte, on attend une minute et on réessaie ;</li><li>chaque réponse est
+    <b>gardée dans le téléphone</b> : « Calculer » la reprend si elle a moins de 20 min (pas de nouvelle demande), et si un modèle ne répond pas, on
+    reprend <b>sa dernière réponse de moins de 12 h</b> au lieu de le perdre (⚠ dans le tableau) ;</li><li><b>« Mettre à jour »</b> redemande tout.</li></ul>
+    <p>Le tableau donne pour chaque modèle : comment il a été chargé (✔ téléchargé, ↺ mémoire, ⚠ secours, ✗ échec), sa portée (heures de prévision
+    disponibles) et ce qu'il est. Un modèle choisi qui manque à un calcul reste choisi pour le suivant.</p>`],
   curves: ["Modèles des courbes", `<p>Choisissez les modèles à tracer sur les courbes de l'onglet Graphiques (récapitulatif : température
     humide, humidité, vent ; humidité ; vent et précipitations).</p><ul><li><b>Aucun modèle choisi</b> (« Moyenne des modèles utilisés ») : la ligne
     épaisse est la moyenne de tous les modèles utilisés (onglet Réglages).</li><li><b>Un ou plusieurs modèles choisis</b> : chacun est tracé en ligne
@@ -3656,7 +3791,7 @@ function setupHomeIcon(){
 }
 
 /* ---------- Démarrage ---------- */
-document.getElementById("btnCalc").addEventListener("click", calculate);
+document.getElementById("btnCalc").addEventListener("click", () => calculate(false));
 document.getElementById("alts").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-alt]"); if(!b) return;
   selAlt = +b.dataset.alt; saveJSON(STORE_ALT, ALTS[selAlt].alt); render();

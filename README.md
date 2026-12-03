@@ -221,6 +221,15 @@ plus sec : un seul gradient en ligne droite ne suffit plus. Case **« 2ᵉ mesur
 
 Les réglages du simulateur sont gardés dans le téléphone.
 
+## Heure commune aux graphiques
+
+Dans l'onglet **Graphiques**, toucher une heure dans un graphique (Récapitulatif, Heure par heure, Humidité, Diagramme des
+scénarios, Iso 0, Vent et précipitations, Inversions) la choisit dans **tous** les autres : même cadre blanc, même heure dans
+chaque détail. Au toucher (clic), les autres graphiques défilent pour la montrer ; à la souris, le survol met à jour les
+détails sans faire défiler. L'heure est gardée quand on change d'altitude, de modèles des courbes ou de modèle du diagramme,
+et en revenant sur l'onglet. Le graphique des inversions (portée d'AROME, environ 2 jours) indique quand l'heure est hors de
+sa portée.
+
 ## Modèles des courbes
 
 En tête de l'onglet **Graphiques**, des boutons choisissent les modèles à tracer sur les courbes (Récapitulatif : température

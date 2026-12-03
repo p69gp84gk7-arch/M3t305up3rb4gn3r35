@@ -1678,6 +1678,8 @@ function render(){
   renderSimple();
   if(curTab === "simu") renderSimu();
   renderBasis(); renderDays(); renderStarts(); renderChart(); renderHum(); renderSpaghetti(); renderCurves(); renderIso(); renderWind(); renderInv(); renderCalendar(); renderCanons(); renderAltTable(); renderHumTable(); renderModelTable(); renderMissing();
+  // une seule heure pour tous les graphiques (gardée d'un rendu à l'autre)
+  const R0 = results[selAlt]; pickHour(graphHour != null && graphHour < axis.length ? graphHour : (R0.windows.length ? R0.windows[0].s : 0), null, true);
 }
 
 /* Jour par jour : schéma de la pente avec 3 altitudes */
@@ -1886,10 +1888,32 @@ function renderChart(){
     (ar ? `<text x="30" y="${stripY+6}" fill="#8597ab" font-size="8" text-anchor="end">AROME</text>` : "");
   document.getElementById("chartLegend").innerHTML = BINS.slice().reverse().map(b => `<span><i style="background:${b.c}"></i>${b.lab}</span>`).join("") +
     (ar ? `<span><i style="background:#3fc43f;height:6px;vertical-align:1px"></i>AROME HD dit oui</span>` : "");
-  document.getElementById("chartSvg").addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showHour(+i); });
-  document.getElementById("chartSvg").addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showHour(+i); } });
+  document.getElementById("chartSvg").addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "chart", true); });
+  document.getElementById("chartSvg").addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "chart", false); } });
   const first = R.windows.length ? R.windows[0].s : 0;
   showHour(first);
+}
+/* ---------- Heure commune à tous les graphiques ---------- */
+// Toucher une heure dans un graphique la choisit dans tous les autres (même cadre blanc, même détail) ; au clic, les autres
+// graphiques défilent pour la montrer. Elle est gardée quand on change d'altitude ou de modèle.
+const GRAPHS = [
+  {id:"recap", show: i => showRecap(i), scroll:"recapScroll"}, {id:"chart", show: i => showHour(i), scroll:"chartScroll"},
+  {id:"hum", show: i => showHum(i), scroll:"humScroll"}, {id:"spag", show: i => showSpag(i), scroll:"spagScroll"},
+  {id:"iso", show: i => showIso(i), scroll:"isoScroll"}, {id:"wind", show: i => showWind(i), scroll:"windScroll"},
+  {id:"inv", show: i => showInv(i), scroll:"invScroll"}
+];
+let graphHour = null;
+function pickHour(i, from, scroll){
+  if(!axis.length) return;
+  graphHour = Math.max(0, Math.min(axis.length - 1, i));
+  GRAPHS.forEach(g => {
+    try{ g.show(graphHour); }catch(e){}
+    if(!scroll || g.id === from) return;
+    const el = document.getElementById(g.scroll); if(!el || !el.clientWidth) return;
+    const x = graphHour * CH.step;
+    if(x < el.scrollLeft + 24 || x > el.scrollLeft + el.clientWidth - 24) el.scrollLeft = Math.max(0, x - el.clientWidth / 2);
+    if(g.id === "spag") spagScrollX = el.scrollLeft;
+  });
 }
 function showHour(i){
   const R = results[selAlt];
@@ -2102,8 +2126,8 @@ function renderSpaghetti(){
     `<span><i style="background:none;border-top:2px dashed #fab219;height:0;border-radius:0;vertical-align:3px"></i>${thrLab}</span>` +
     `<span><i style="background:var(--s3);height:7px;vertical-align:1px"></i>bande du bas : part des scénarios qui disent oui</span>`;
   spagData = {series, med, lo, hi, q10, q90, main, mainDet, frac, V, mConf};
-  document.getElementById("spagSvg").addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showSpag(+i); });
-  document.getElementById("spagSvg").addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showSpag(+i); } });
+  document.getElementById("spagSvg").addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "spag", true); });
+  document.getElementById("spagSvg").addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "spag", false); } });
   const R = results[selAlt], first = R && R.windows.length ? R.windows[0].s : 0;
   showSpag(first);
   spagScrollX = Math.max(0, first * CH.step - 60);   // montre l'heure détaillée
@@ -3084,8 +3108,8 @@ function renderRecap(){
   if(!cd.all) document.getElementById("recapLegend").innerHTML += `<span><b>Lignes fines</b> (température humide, humidité, vent) :</span>` + curveLegend(cd);
   recapData = {cd, pr, snow, iso0, dni, canN, canR, canWind, alt};
   const svg = document.getElementById("recapSvg");
-  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showRecap(+i); });
-  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showRecap(+i); } });
+  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "recap", true); });
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "recap", false); } });
   showRecap(R.windows.length ? R.windows[0].s : 0);
 }
 function showRecap(i){
@@ -3175,8 +3199,8 @@ function renderHum(){
   if(!cd.all) document.getElementById("humLegend").innerHTML += curveLegend(cd);
   humData = {q10, q90, cd};
   const svg = document.getElementById("humSvg");
-  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showHum(+i); });
-  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showHum(+i); } });
+  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "hum", true); });
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "hum", false); } });
   showHum(R.windows.length ? R.windows[0].s : 0);
 }
 function showHum(i){
@@ -3267,8 +3291,8 @@ function renderIso(){
     `<span><i style="background:${ISO_COL.rain};height:8px;vertical-align:0"></i>pluie à ${alt} m</span>`;
   isoData = {iso, snow, pr, alt, n: series.length};
   const svg = document.getElementById("isoSvg");
-  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showIso(+i); });
-  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showIso(+i); } });
+  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "iso", true); });
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "iso", false); } });
   showIso(0);
 }
 function showIso(i){
@@ -3357,8 +3381,8 @@ function renderWind(){
   if(!cd.all) document.getElementById("windLegend").innerHTML += curveLegend(cd);
   windData = {cd, q10, q90, pr, snow, alt, thr, dayPr};
   const svg = document.getElementById("windSvg");
-  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showWind(+i); });
-  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showWind(+i); } });
+  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "wind", true); });
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "wind", false); } });
   showWind(R.windows.length ? R.windows[0].s : 0);
 }
 function showWind(i){
@@ -3407,8 +3431,8 @@ function renderInv(){
     `<span><i style="background:rgba(236,131,90,.35);height:10px;vertical-align:-1px"></i>inversion</span>` +
     `<span class="muted">${invData.label}, altitudes du relief du modèle</span>`;
   const svg = document.getElementById("invSvg");
-  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showInv(+i); });
-  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showInv(+i); } });
+  svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "inv", true); });
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) pickHour(+i, "inv", false); } });
   let first = -1; for(let i = 0; i < H; i++){ const r = invAt(i); if(r && r.inv){ first = i; break; } }
   showInv(first >= 0 ? first : 0);
 }
@@ -3419,8 +3443,10 @@ function invTxt(r){
     : `Pas d'inversion : de la vallée (${P[0].elev} m) à la station (${P[r.st].elev} m) : ${gradTxt(r.G)}` + (r.G > -0.4 ? " (baisse faible : air froid en vallée)" : "");
 }
 function showInv(i){
-  const r = invAt(i); if(!r) return;
-  const sel = document.getElementById("invSel"); if(sel) sel.setAttribute("x", i * CH.step);
+  const r = invAt(i), sel = document.getElementById("invSel");
+  if(!r){ if(sel) sel.setAttribute("x", -20); const el = document.getElementById("invInfo");
+    if(el && invData) el.innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — pas de prévision ${invData.label} à cette heure (portée d'environ 2 jours).`; return; }
+  if(sel) sel.setAttribute("x", i * CH.step);
   document.getElementById("invInfo").innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — ${invTxt(r)}<br>` +
     invData.pts.map((p, k) => `<span style="color:${INV_COLS[k % INV_COLS.length]}">${p.elev} m</span> ${temp(r.T[k])} · 💧 ${rhTxt(r.RH[k])}`).join(" | ");
 }
@@ -3726,7 +3752,8 @@ function showTab(t, scrollTop){
   });
   document.getElementById("altBox").classList.toggle("hidden", NO_ALT_TABS.includes(t));   // l'altitude ne sert pas ici
   if(t === "simu") renderSimu();
-  if(t === "graphs") document.getElementById("spagScroll").scrollLeft = spagScrollX;
+  if(t === "graphs"){ document.getElementById("spagScroll").scrollLeft = spagScrollX;
+    if(results && graphHour != null) pickHour(graphHour, null, true); }   // tous les graphiques montrent l'heure choisie
   if(scrollTop) scrollTo({top: 0});
 }
 document.querySelector(".tabbar").addEventListener("click", ev => {
@@ -3833,7 +3860,7 @@ document.getElementById("curveChips").addEventListener("click", ev => {
   const k = b.dataset.curve;
   if(!k) curveSel.clear(); else curveSel.has(k) ? curveSel.delete(k) : curveSel.add(k);
   saveJSON(STORE_CURVES, [...curveSel]);
-  if(results){ renderCurves(); renderRecap(); renderHum(); renderWind(); } });
+  if(results){ renderCurves(); renderRecap(); renderHum(); renderWind(); if(graphHour != null) pickHour(graphHour, null, false); } });
 document.getElementById("localOn").addEventListener("change", e => {
   localOn = e.target.checked; saveJSON(STORE_LOCAL, localOn); canDayCache = null;
   if(models.length){ applyLocal(); analyse(); render(); showCalcStatus(); } else renderLocalPts(); });
@@ -3868,7 +3895,7 @@ document.getElementById("tab-simu").addEventListener("click", ev => {
 document.getElementById("secIso").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-iso]"); if(!b) return;
   isoSel = b.dataset.iso; saveJSON(STORE_ISO, isoSel);
-  if(results) renderIso();
+  if(results) renderIso(); if(results && graphHour != null) pickHour(graphHour, null, false);
 });
 document.getElementById("secSpag").addEventListener("click", ev => {
   const bm = ev.target.closest("button[data-spag-model]"), bv = ev.target.closest("button[data-spag-var]");
@@ -3876,7 +3903,7 @@ document.getElementById("secSpag").addEventListener("click", ev => {
   if(bm) spag.model = bm.dataset.spagModel;
   if(bv) spag.v = bv.dataset.spagVar;
   saveJSON(STORE_SPAG, spag);
-  if(results) renderSpaghetti();
+  if(results) renderSpaghetti(); if(results && graphHour != null) pickHour(graphHour, null, false);
 });
 document.getElementById("modelsBox").addEventListener("click", ev => {
   const c = ev.target.closest("button[data-model]");

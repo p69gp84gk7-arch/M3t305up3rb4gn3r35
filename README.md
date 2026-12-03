@@ -353,6 +353,13 @@ humide ou moins** (et un vent sous le seuil de l'onglet Réglages).
     Une pente face au soleil se réchauffe, une pente à l'ombre se refroidit par rapport aux prévisions (qui valent pour un
     terrain moyen). Ce coefficient est une **estimation** : à ajuster avec des relevés de température sur les pistes.
   - Toucher un canon donne son exposition, sa pente, ses heures de soleil direct du jour (relief seul) et l'effet à l'heure choisie.
+- **5 scénarios au lieu d'un seul.** Un scénario moyen donnait du tout ou rien (presque tous les canons prêts, ou aucun).
+  Le calcul prend maintenant 5 scénarios des modèles choisis à l'altitude de référence, du plus doux au plus froid (rangs
+  10, 30, 50, 70 et 90 % de la température humide ; chaque modèle compte autant, quel que soit son nombre de scénarios).
+  « Démarrage probable » : au moins 25 canons prêts dans 3 scénarios sur 5 ou plus ; « incertain » : dans 1 ou 2.
+  Chaque canon a sa probabilité d'être prêt (couleur « Prêt » du plan : 4-5, 3, 1-2 scénarios sur 5 ; fiche du canon).
+  Barres horaires : canons prêts du scénario médian, avec un trait du scénario le plus doux au plus froid.
+- **25 enneigeurs minimum** à Superbagnères (réglage du domaine `canonsMin`). Cote du canon n° 221 : 2122 m (relevé sur place).
 - **Prêt** = température humide de −3 °C ou moins **et** vent sous le seuil des Réglages **à l'altitude du canon** (vent
   interpolé entre les points de prévision 1450, 1800, 1900, 2000, 2100 et 2200 m). Le cadre indique combien de canons sont
   assez froids, combien sont arrêtés par le vent, l'humidité et le vent sur l'ensemble des canons et les précipitations

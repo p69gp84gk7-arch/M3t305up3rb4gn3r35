@@ -349,6 +349,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-start .t{font-size:1.15rem;font-weight:800}
 .can-start.ok{border-color:#3fc43f}.can-start.ok .t{color:#3fc43f}
 .can-start.no{border-color:#ec835a}.can-start.no .t{color:#ec835a}
+.can-start.maybe{border-color:#fab219}.can-start.maybe .t{color:#fab219}
 .can-start .d{color:var(--ink2);font-size:.9rem;margin-top:4px}
 .recap-info{font-size:.92rem;line-height:1.5}
 .recap-info .why{margin-top:4px;padding:6px 10px;border-radius:8px;background:var(--card2);border-left:3px solid var(--line)}
@@ -457,7 +458,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 
       <section id="secCanons">
         <h2>Canons : démarrage de l'installation <button type="button" class="info" data-info="canons" aria-label="Explication" aria-expanded="false">i</button></h2>
-        <div class="small muted">Règle : il faut au moins <b>25 canons prêts</b> : −3 °C humide ou moins et vent sous le seuil.
+        <div class="small muted">Règle : il faut au moins <b>25 canons (enneigeurs) prêts</b> : −3 °C humide ou moins et vent sous le seuil.
           Air, humidité, température humide, vent et soleil calculés pour chacun des 203 canons, d'après les prévisions. Le jour suit celui choisi dans le calendrier ; touchez une barre pour choisir l'heure.</div>
         <label class="can-sun"><input type="checkbox" id="canSun"> ☀ Tenir compte du soleil (exposition, pente et ombre des montagnes)</label>
         <div id="canDays" class="can-days"></div>
@@ -799,7 +800,7 @@ const DOMAINS = {
       {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"}, {lat:42.7780, lon:0.5850, name:"bas de pente"},
       {lat:42.7702, lon:0.5642, name:"bas de station"}, {lat:42.7686, lon:0.5776, name:"plateau"}, {lat:42.7630, lon:0.5405, name:"haut de station"}
     ],
-    sun:[42.7676, 0.5640], canons:true,
+    sun:[42.7676, 0.5640], canons:true, canonsMin:25,   // 25 enneigeurs minimum pour démarrer
     // Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001) ; adresses vérifiées le 22/11/2026
     mf:{t:"Montagne Superbagnères 1800 m", u:"https://meteofrance.com/meteo-montagne/superbagneres-1800m/314701"},
     mc:{pt:"lon=0.577&lat=42.768&ville=Luchon-Superbagneres", page:"40001/luchon_superbagneres"},
@@ -2272,7 +2273,7 @@ const CANONS_SB = [
   ["218",42.76246,0.54154,2122],
   ["219",42.76298,0.54166,2167],
   ["220",42.76357,0.54197,2123],
-  ["221",42.76396,0.54224,2123],
+  ["221",42.76396,0.54224,2122],   // cote relevée sur place (2122 m)
   ["318",42.76751,0.54718,1869],
   ["319",42.76782,0.54730,1869],
   ["320",42.76775,0.54798,1845],
@@ -2297,7 +2298,7 @@ const CANONS_SB = [
 const CAN_SUN_SB = [[22,326,"3301369DEFHGFGJMOONMLJHJKLJGFDA88622",-27,0.93],[14,341,"320248CFGGHHFGJLMNNMJJGIJKIFEC987522",-20,0.93],[14,353,"32037BEGHGIHGGJLNNNMKJGIJKIFEB987522",-23,0.93],[16,350,"3225AEGHIHIHGGJLNNONKJGIJJIEEB887422",-27,0.93],[15,346,"326ADFGIIIIIHGJLNOOONKHIJJHEDB886412",-33,0.93],[18,350,"326ACEGHHIIHGGJMNOOOOLIHIIHEDA876312",-33,0.93],[13,356,"3379CEGGHIJHGHJMNPOOONKHIHGECA775312",-37,0.92],[15,8,"3369CEFGHIIHHHKNOQPPOPNKIHGECA765311",-43,0.92],[18,4,"3258BCEFHIIHGHLNOQPPPOOMIGGEB9765211",-42,0.92],[18,355,"2258ACEFHIIHGHLNPRQPPOOMJGGEB9664211",-45,0.92],[19,352,"2258ACEFHIIHHILOPSRQPONMKGGEA9654211",-48,0.92],[19,343,"2258ACEFHIIHHILOPQRQPNLKIGGEA8654211",-47,0.92],[18,338,"2358ACEGIIIHHILOPQSRPNLJHGFD98553211",-48,0.92],[19,338,"2257ACEGIIIHHIKOPQRRPNLIGGFD98553211",-48,0.92],[21,340,"22479BEGIIHHHILOQQRSQOLIFFFD97543211",-48,0.92],[21,347,"20369BEGHHHHGILOQQRRRPLIFFEC87542211",-45,0.92],[21,348,"20368BEGHHGGGILPRRRRRQMIFFEC87432211",-44,0.92],[21,340,"20369CFGHHHHHIKNQRRQQPNJFFDB86432211",-44,0.93],[18,322,"1247BEHIIIIIIIJLNPQPOMLIEECA75332211",-44,0.93],[18,301,"126AEGIJJJKJIIIKLMNNMKJGCECA65332211",-40,0.93],[20,283,"137BEHJKKKKJJHHHIJKKKIGEADB964222111",-31,0.94],[21,270,"148CFHJKLKKJIHFFGGGHHFEC9DB954221111",-21,0.95],[23,267,"148BEHJKLLKJHGEDDDEEEDCA9CA953221111",-8,0.95],[23,268,"126AEGIKLLKJIFDBBBCCCBA99CA853121111",4,0.96],[23,278,"1026ADGIJKKJIFDAAAAAA999ABA743111111",15,0.96],[24,284,"10269DGIKLLLKJHEB9999889ABA743121111",20,0.96],[23,284,"00048BEGIJKKJIHEB8888889AB9642111111",29,0.96],[21,288,"000158BDFHIIIHGEB8888888AA9632111111",39,0.97],[19,294,"0000258BCEFGGGFDB87888889A8531111111",48,0.98],[17,299,"00001579BCDEEDDCA8788888898521011101",57,0.98],[14,299,"0000134679AAAA9976788888798421011101",65,0.99],[19,329,"1136ADGHHHHHHIKMOQRQPNLIFECA75332111",-41,0.93],[18,322,"1048BEFGHHHHHIJLMNPPOMJHEDBA75322111",-35,0.93],[18,319,"1159CEFGHIIHIIJKLMNONMJGDDBA64221111",-32,0.94],[17,315,"1269CEFGHIIIIIJKLMMNMLJGDDB964221111",-27,0.94],[17,308,"1269BDEGHIIIIIIJKKLKKKIFCCA964211111",-21,0.94],[18,294,"0368ACEGHIIIIIIIIIIHGGFEABA853111111",-8,0.95],[20,293,"02468ACDFGHHIHHGFFEECBA98AA852111101",13,0.96],[15,310,"001011346799ABBCBBAA9998799852011101",37,0.98],[11,320,"000011112245677888789888679852011100",51,0.99],[17,322,"0010113578ABCDEEEEDCCA9878A852011100",38,0.98],[18,330,"00001124679BCDEFFGFEDBA878A852011100",39,0.98],[12,342,"000011112212224566688887797420011001",85,0.99],[19,347,"0000112122259DGHIHGECA78897321111001",77,0.98],[21,335,"000011212369DFGHGGEB8878997421111001",72,0.98],[20,318,"000011259BEGHJIHGEC98888997421111101",61,0.97],[21,319,"00002127ADFHIJJHGEC98888A98431111111",55,0.97],[20,322,"00002125ADFHIJIHGEB88888AA8431121111",50,0.97],[16,322,"0000111123689AA987688888897420011001",79,0.99],[18,305,"00001148ABCDDEDCA9788878897421011101",65,0.98],[19,306,"00001148BEFFGFFECA788888998431111101",56,0.98],[19,302,"00001259CEGHHGGEDA788888AA8531111111",49,0.98],[18,303,"00002158BEGIIIHGDB788888AA8532121111",46,0.97],[18,313,"10002125ADFHIHHFDA888888AA8542221111",47,0.98],[22,324,"100021227CFHIIHGEB988898BA8542221111",46,0.98],[27,334,"3301237BCFFHKNOPQQOMMKIKLMKIGEC88632",-37,0.92],[25,335,"3201236ACEHLOQRRQOPMMKIKLMKJIGC88632",-39,0.92],[20,334,"32002359BEIKNPPPPPPNNKJKLMLLKIFA8642",-43,0.91],[15,352,"32002358BEILNOPPPQPONKJLMNLLLKIE9642",-49,0.91],[11,6,"22002347BEHKMOPPQRPPOKJLMOMLLKJGC742",-52,0.91],[10,2,"22002347BFILNPPRSTQRPLKLMPONLKJHEA52",-61,0.9],[8,1,"22002347BFJLNPRTVTRRQMKMNOPNMKJHFB72",-67,0.89],[12,349,"22002348CGJMPTVWWUTTRNLMNPQQNMKIGD93",-77,0.88],[18,2,"22002237BFJNSUWWVTUURNLNOORQPNKIGC94",-78,0.88],[20,2,"21002237BFKPTVWVUUVUSOLNOOQRPNLIFC95",-79,0.87],[21,9,"210022269FKPRTTTTVWUSOLNOOQRPOKIEA74",-73,0.88],[18,8,"110022259FKOQRSTVXXVTOMNOOPQQOMIEA63",-73,0.88],[24,27,"110012258EJMOQRUXXXVSRQPOOPQRPMKFB73",-74,0.87],[25,42,"110012245AFJLMQUVVVTQNNNPOQRRQOKHC83",-64,0.88],[21,59,"1100121337CGIKPRSTSROLLNPPQRRSPMIE94",-53,0.89],[20,66,"1100121236BEGKOQRRRPNLMOPPRRRSQNJFA4",-51,0.89],[18,74,"1100111226ADGLOQRRRONLMOPPRRRRRPLGB6",-53,0.89],[17,96,"31001111249AFJMOOPNNLLMOQRSTTSSROKE9",-49,0.89],[17,89,"61001111259CHKNOQQOOMMNOQRUUTSRQPMGB",-59,0.89],[20,51,"31001111279GKOQRTSQQONNPQQRTTSQONKF9",-67,0.88],[20,20,"1000111137CIMPSTVTSRPNNPPPOPQQOLJGC6",-61,0.88],[21,15,"0000111137EJNQSUVTSSPNNPOQOMOPOLIGC6",-58,0.89],[20,28,"1000111028EIMQSSSSTRPOOPPROMMNNMIEC7",-56,0.89],[25,42,"2000011026CGKLMOQRPOPQPPPRPNLMMLJEA7",-47,0.9],[20,62,"40000110149CHGILNMNMNNOQQRPONNNNLID8",-48,0.91],[18,110,"940001001157CBDGGIIKKMPPRRPOOPQPOMIE",-41,0.91],[17,117,"FB7201001158ABEFHIJLMNQQSRQRQRRSRPNJ",-50,0.9],[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD",-54,0.9],[12,284,"48BEGIJIIJKJHHILMONNMKIFIHGDB9775212",-36,0.92],[12,274,"7BDGIJJJJKKKIHIKMNNNLJIFHGFDB8664213",-39,0.92],[13,287,"9CFHIIJJKLLKJHILNNONMKIFHFFDA8664215",-47,0.92],[16,309,"69CDFGHIKLLKJIILNOOOMKIFGFFCA8553213",-48,0.92],[14,317,"58ACEGHJLMLKJIJLOOOPNLJGFFFC97553211",-51,0.92],[20,313,"358BDFIKLMLKJIJLOPOOOLJGFFEC87542211",-52,0.92],[15,302,"257ADGIKLLLKJJJLNPPOOMJGEFEC87442211",-52,0.92],[20,298,"2469CGJKLLKKJIJKMOONMLJFDEDB76432211",-47,0.93],[19,302,"1259DGIJKKKJIIIKLNONMLJFBECA75332211",-42,0.93],[19,277,"158CFHIJJKKKJHGGGHHHHGEC9CA954221111",-22,0.95],[21,273,"159BEGHIJKKJJHFEEEDEDDCA9C9853111111",-9,0.95],[21,273,"148ADEFGIIJIHGECCCBBBBA89B9843111111",2,0.96],[19,277,"1479BBCDEFFFFECAA99899988B9742111111",15,0.97],[14,289,"012123445667899999889998799742011101",31,0.99],[14,282,"0243345678889988888889988A9742111101",28,0.99],[15,282,"14567667889AAAAA877889988A8732111111",26,0.98],[13,260,"2588999887644456677888988A8631011111",32,0.99],[7,216,"3456542122132245677888988A8631011101",43,0.99],[5,113,"5543111122132245677888988A8631011134",37,0.99],[15,80,"543121112213224567789BA9898654444446",29,0.99],[20,84,"5430211122132246677ACDFHJIHGGFFDA755",23,0.97],[17,85,"7642211122132255677ADFGHIIIIHGFCA998",10,0.97],[5,296,"000011112212224456688887797420011000",74,0.99],[7,127,"110011112212224466688887797520123222",73,0.99],[12,96,"000011112212224467689887797677888641",72,0.99],[11,136,"4321111122122244666888987A7534555565",59,0.99],[14,135,"5432111122133245677888988A8656666555",48,0.99],[14,112,"A974211122132245677898988A8678ABDCCB",29,0.98],[17,90,"97642111221332556779BCEFHGGGFECCCBBA",17,0.97],[17,88,"97532111231332556779CEFGHIIIHGECCBBA",7,0.97],[16,82,"87522111231332556779CFGIIIIIHGECBBB9",3,0.97],[15,79,"8641212223133355677ABFHIJJIHGGEBBBA9",0,0.97],[15,82,"7611212222133355687ADEGIJJIHGFDBBAA9",-2,0.97],[15,85,"7301212122233355688ADFGHKJJIHFDBAAA9",-4,0.97],[15,90,"6101212122233355688BDFHHIKJIGFDBBBA9",-7,0.97],[15,95,"4001222232233355687ADFHIIJJIGFDBCBB9",-9,0.97],[15,97,"2001222233243355688ADGHIJIJIGFDCCCB7",-14,0.97],[13,81,"0001222233243356689ACFHHIIIIGEDCCDA4",-15,0.97],[12,59,"000122223334335679ABCDFHHIHHFECDDB62",-13,0.97],[9,46,"000132223334435678ABCDEGHHHGFEDEE942",-10,0.97],[10,38,"0001323233244356689ABCEFGGHFFDEGD722",-1,0.97],[13,37,"000132333324435679AABCEFGGGFFFIGB612",6,0.97],[20,319,"0000112369CEGIIIHEC98888997421111101",65,0.98],[25,348,"000011212227CGIJKKKJIFC8997321111001",69,0.97],[24,7,"000021212222259EHKMMLJGE997421111011",68,0.97],[26,3,"00002121222348CFJLNOMKHD997431121111",61,0.97],[27,0,"0000212222237BFJMOQQOLIDA98431121111",53,0.96],[26,357,"1000212222238CGJMOQQOLHCA98542122111",47,0.96],[24,354,"1000222222249DGJLOPQNKGCBA8542222111",42,0.96],[24,351,"100022223237BEHJLNPPNKGBBA8543222112",40,0.96],[23,351,"100022233247BEHJLNOOMJFACA8643222112",38,0.96],[24,347,"100032233269CFIKLMOOMJFACB8644222112",37,0.96],[23,333,"20013233359CFHJKLMNOLIE9CB8655322122",36,0.96],[22,325,"20013333358BEGIJJKMNKHCACB7655322122",41,0.96],[23,330,"20013334447BEHJKLKMMJGCACA8755322122",44,0.96],[22,333,"200133344369CEHIKKLMJFCBCB8755332223",46,0.97],[17,347,"2001333443236ADGHJKLJFBBCB8755333223",55,0.97],[19,76,"5420211122132256678CEHJKLLLKJHFDA766",15,0.96],[20,75,"5310212122232356679BFJLMNNMLJHFCA766",11,0.96],[18,76,"530121212223235667ADFHILMMMKJHEC9776",6,0.96],[16,83,"6301212122233356689CFHIJKLKJIGEB9988",-1,0.96],[17,88,"6101212132233355689CEHJJJKKJIGEBAA98",-6,0.96],[17,95,"5001222132233355689CFHJKKKKJIGEBBAA9",-10,0.96],[12,77,"100122213234335568ACFHJJKKJJHFDCCBB7",-18,0.96],[20,72,"420121212223235668BDGHJLNNNLKHEB9665",12,0.96],[22,66,"42012121322323566AEHJLMNNNMNLIFC9666",10,0.95],[24,60,"300121213233235669CGJMNOONMKJHEB8665",13,0.95],[24,60,"300121213233235669DGJKMNNNNMJHEB8665",13,0.95],[23,54,"100121213233235669DGIKMNNMLKJGDA8765",11,0.96],[19,47,"000122213233235679BEHIKLMMKJIFDA8775",6,0.96],[16,39,"0001222132333356688ABDEFGHIGGEC97773",11,0.97],[13,50,"00012111323323556879999BCDEFECB86761",20,0.98],[12,44,"00012211323333556889998ABCDEDDA87751",19,0.98],[13,32,"000122113233335668899A9ABCDDDCA87741",15,0.98],[13,39,"0001221132443356688999AAABCDCB988721",15,0.98],[13,42,"00012211324433566889AAAAAABCCB988611",17,0.99],[13,36,"00012211324433566889ABBBAAACBA888412",20,0.99],[13,43,"0001221132443356689ABBBBBBCCCB988512",15,0.98],[13,41,"0001222132343356689ABCCCBCDDDB999612",10,0.98],[11,42,"0001222132343356689ABCCCDEEDDBAAA612",6,0.98],[10,29,"0001222233343356689BBCCDFFFFECBBB722",1,0.98],[20,273,"00259CEGIIHGFDA8777888888B9632011111",33,0.97],[20,281,"000479CEFHHIHFDA777888888A9632011111",38,0.97],[13,18,"30000110258DDGKMLNNNONORPRQOMLLKJGB6",-39,0.91],[11,5,"2000000025BBFKMMOPPPQOPRQSQOLKKJIFA6",-40,0.9],[16,28,"30000000268CIJLNOPQRRQQTRTRQMMLIJGC8",-49,0.9],[20,29,"1000000026CFILOQSUUUTSRSTSTQNKJIGEB6",-40,0.89],[27,40,"10000000237AEHLNPRTTRRSTUSTQOKIIEDB6",-30,0.9],[25,47,"200000002146BDHJMPQPRSSUTTUQOKIIFDB7",-31,0.9],[24,53,"2000000021248BEHLNNORSTUTUUROKIHFDB8",-30,0.91],[21,61,"30000000111369DHKKMPQRUVTUURPKIHGBB8",-28,0.91],[24,77,"400000001111359DFGKNORTTSVTRPLJIGCC9",-29,0.92],[21,78,"40000000111125AEFHMOPSUUTVURPLJHGBB8",-28,0.91],[22,79,"5000000011111378DHKNRUVTVWUSQLKHGD98",-26,0.91],[22,86,"6200000011111345ADHLPSRTVVTRPMJIHD98",-22,0.92],[23,79,"63000000110112358BGKOPQUVUSRNLJIHE87",-18,0.93],[18,65,"A7400000110113358BGLNOSVUTTSQOMLLGBA",-27,0.92],[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8",-25,0.91],[23,80,"876520001100123468EHKPQRSQPPPPQRPLGB",-15,0.92],[22,89,"B85431001100122458EGLPPQPPQRSTUVUQMG",-11,0.91],[36,124,"IB4000000100022456BEKLMLLMPTWYZaZYUO",23,0.9],[34,104,"000000000000022456ACIIJFKQUWVUSPLGA4",46,0.93],[24,89,"0000000000000224569BHIMPSTUVUROJE940",46,0.93],[20,69,"0000000000000224569BHHLOQSUSPLHC7100",46,0.95],[20,97,"2000010111111346ABGLOPOPQOOOMKLIGC84",6,0.94],[21,98,"30000101111113459AFJNONPONONMJHEC975",16,0.94],[23,99,"51000101111113569DEJMOOOPNONLJHGFDB9",15,0.94],[27,96,"3100010112111358BEGIMPQOPOONMMLKJGE9",10,0.93],[31,88,"0100021112122369FIKMMQRQQRSTTSRPMIE6",-3,0.91],[31,82,"110002112212357AEKMNNQRQRTVWWVTRNHA3",-8,0.9],[30,75,"110012112213569DGJNQPPSRSUWWWVUQKE71",-15,0.9],[28,66,"11001212222467BGJLORSRSRRTVVWVRMHC61",-20,0.9],[28,63,"11001212233468DHKNPQSSSRSUWWWSPLHB51",-26,0.9],[26,66,"11001212244579BGKNPQSSSRTVXWUSQLGA52",-33,0.9],[20,55,"1210122225568BEFJMOQQRRRSUWTRNJFC952",-33,0.91],[18,43,"221012222568CDEHJKNPQRQQRUTRMKHED953",-31,0.92],[14,31,"22101322268CDFIIJKKNPQPQRTRLLJHFC963",-25,0.92],[8,5,"22101322268BEGIJJKIJLNOOOQMJKIGEB853",-2,0.93],[12,358,"221023223589BDGIJIIIKMNOOOLKKHGDA852",8,0.94],[16,359,"221023223588ACFGIIIHJLNNNOLKJHGD9852",14,0.94]];
 // le plan des canons n'existe que pour Superbagnères (fichier des canons fourni)
 const CANONS = DOM.canons ? CANONS_SB : [], CAN_SUN = DOM.canons ? CAN_SUN_SB : [];
-const START_N = 25, START_TW = -3;   // il faut au moins 25 canons à −3 °C humide ou moins
+const START_N = DOM.canonsMin || 25, START_TW = -3;   // il faut au moins 25 canons à −3 °C humide ou moins
 const CAN_BY_ALT = CANONS.slice().sort((a, b) => b[3] - a[3]);   // du plus haut au plus bas
 // prévisions : air, hygrométrie, vent à 1800 m et gradient prévu (moyenne des modèles en altitude, sinon automatique)
 /* ---------- Soleil sur les canons : exposition, pente et ombre des montagnes ---------- */
@@ -2460,8 +2461,9 @@ function sgnT(v){ return (v > 0.04 ? "+" : "") + temp(v).replace("+", ""); }
 
 function sunActive(i){ if(!canSunOn) return null; const s = sunHour(i); return s && s.el > 0 && s.dni > 0 ? s : null; }
 // vent prévu à une altitude (interpolé entre les points de prévision 1450 → 2200 m)
-function windAtAlt(alt, i){
-  const pts = ALTS.map((a, k) => ({alt: a.alt, w: results && results[k] ? results[k].W[i] : null})).filter(p => p.w != null).sort((a, b) => a.alt - b.alt);
+function windAtAlt(alt, i){ return windAt(windProfile(i), alt); }
+function windProfile(i){ return ALTS.map((a, k) => ({alt: a.alt, w: results && results[k] ? results[k].W[i] : null})).filter(p => p.w != null).sort((a, b) => a.alt - b.alt); }
+function windAt(pts, alt){
   if(!pts.length) return null;
   if(alt <= pts[0].alt) return pts[0].w;
   for(let k = 0; k + 1 < pts.length; k++){ const a = pts[k], b = pts[k + 1];
@@ -2470,8 +2472,8 @@ function windAtAlt(alt, i){
 }
 // tout sur chaque canon à l'heure i : air (avec le soleil), hygrométrie, température humide, vent à son altitude, soleil
 // prêt = au moins −3 °C humide ET vent sous le seuil à son altitude
-function canonsState(i, f){
-  const s = sunActive(i), thr = settings.wind, key = axis[i];
+function canonsState(i, f, wp){
+  const s = sunActive(i), thr = settings.wind, key = axis[i], wpr = wp || windProfile(i), wk = f.wScale || 1;
   // correction locale : la prévision de référence l'inclut déjà pour son propre relief ; chaque canon reçoit l'écart entre son relief et celui-ci
   const loc = localOn && sunData && key && ALTS[REF_IDX].t, refD = loc ? localDeltaFrom(localParts(ALTS[REF_IDX].t, key, "p" + REF_IDX), f.W) : 0;
   return CANONS.map((c, k) => {
@@ -2480,9 +2482,37 @@ function canonsState(i, f){
     if(loc){ const pk = localParts(CAN_SUN[k], key, "c" + k); dT += pk.rad / (1 + ((f.W || 0) / 8) ** 2) - refD; }
     let T = b.T, rh = b.rh, tw = b.tw;
     if(Math.abs(dT) >= 0.05){ T = b.T + dT; rh = Math.min(100, b.rh * es(b.T) / es(T)); tw = wetBulb(T, Math.max(rh, 0.5), pressureAt(c[3])); }
-    const w = windAtAlt(c[3], i), cold = tw <= START_TW, calm = w == null || w <= thr;
+    const w0 = windAt(wpr, c[3]), w = w0 == null ? null : w0 * wk, cold = tw <= START_TW, calm = w == null || w <= thr;
     return {T, rh, tw, w, dT, lit: !!(s && sunOnCanon(k, s) > 0), cold, calm, ready: cold && calm};
   });
+}
+// Le calcul n'utilise pas un seul scénario moyen (tout ou rien : presque tous les canons prêts, ou aucun), mais 5 scénarios
+// représentatifs à l'altitude de référence, aux rangs 10, 30, 50, 70 et 90 % de la température humide, tous les modèles choisis
+// réunis (chaque modèle compte autant, quel que soit son nombre de scénarios). Chaque canon a ainsi une probabilité d'être prêt.
+const CAN_Q = [0.1, 0.3, 0.5, 0.7, 0.9];
+function fcScen(i){
+  const f = fcAt(i); if(!f) return null;
+  const key = axis[i], pool = [];
+  usedModels().forEach(m => { const p = m.points[REF_IDX], j = p.time.indexOf(key); if(j < 0) return;
+    const ok = p.members.filter(mb => mb.tw[j] != null && mb.t[j] != null && mb.rh[j] != null);
+    ok.forEach(mb => pool.push({tw: mb.tw[j], T: mb.t[j], RH: mb.rh[j], W: mb.w[j], wt: 1 / ok.length})); });
+  if(pool.length < 3) return CAN_Q.map(() => f);
+  pool.sort((a, b) => a.tw - b.tw);
+  const tot = pool.reduce((a, x) => a + x.wt, 0);
+  return CAN_Q.map(q => { let c = 0, x = pool[pool.length - 1];
+    for(const y of pool){ c += y.wt; if(c >= q * tot){ x = y; break; } }
+    const W = x.W != null ? x.W : f.W;
+    return {T: x.T, RH: x.RH, W, G: f.G, Gsrc: f.Gsrc, wScale: f.W > 0.5 && W != null ? W / f.W : 1}; });
+}
+const canProbCache = new Map();
+function canonsProb(i){
+  if(canProbCache.has(i)) return canProbCache.get(i);
+  const sc = fcScen(i); if(!sc) return null;
+  const wp = windProfile(i), states = sc.map(f => canonsState(i, f, wp)), S = states.length;
+  const p = CANONS.map((c, k) => states.filter(st => st[k].ready).length / S);
+  const nReady = states.map(st => st.filter(x => x.ready).length), nCold = states.map(st => st.filter(x => x.cold).length);
+  const out = {sc, states, p, med: states[Math.floor(S / 2)], nReady, nCold, pGo: nReady.filter(n => n >= START_N).length / S, S};
+  canProbCache.set(i, out); return out;
 }
 // heures de soleil direct d'un canon pour un jour (relief seul, sans les nuages), par pas de 10 minutes
 function canonSunDay(k, dayKey){
@@ -2510,13 +2540,16 @@ function canDaySummary(){
   // pour chaque jour : heures où le démarrage est possible (≥ 25 canons prêts et vent sous le seuil)
   const key = fetchedAt + "|" + settings.wind + "|" + [...selModels].join(",") + "|" + canSunOn + "|" + !!sunData + "|vent-canon|" + localOn;
   if(canDayCache && canDayCache.key === key) return canDayCache.days;
+  canProbCache.clear();
   const out = days.slice(0, CAL_DAYS).map(d => {
-    // n : canons assez froids ; nReady : froids et vent sous le seuil à leur altitude ; wind = false quand seul le vent empêche le démarrage
-    const hours = d.idx.map(i => { const f = fcAt(i); if(!f) return null;
-      const st = canonsState(i, f), n = st.filter(x => x.cold).length, nReady = st.filter(x => x.ready).length;
-      return {i, n, nReady, f, wind: nReady >= START_N || n < START_N}; });
-    const go = hours.filter(h => h && h.nReady >= START_N);
-    return {d, hours, go, best: hours.filter(Boolean).sort((a, b) => b.n - a.n)[0] || null};
+    // scénario médian : n = canons assez froids, nReady = froids et vent sous le seuil à leur altitude ;
+    // pGo = part des scénarios avec au moins 25 canons prêts ; démarrage possible quand pGo ≥ 50 %
+    const hours = d.idx.map(i => { const pr = canonsProb(i); if(!pr) return null;
+      const n = pr.med.filter(x => x.cold).length, nReady = pr.med.filter(x => x.ready).length;
+      return {i, n, nReady, f: pr.sc[Math.floor(pr.S / 2)], pGo: pr.pGo, lo: Math.min(...pr.nReady), hi: Math.max(...pr.nReady),
+        wind: nReady >= START_N || n < START_N}; });
+    const go = hours.filter(h => h && h.pGo >= 0.5);
+    return {d, hours, go, best: hours.filter(Boolean).sort((a, b) => b.pGo - a.pGo || b.nReady - a.nReady)[0] || null};
   });
   canDayCache = {key, days: out};
   return out;
@@ -2525,7 +2558,8 @@ const STORE_CANLAYER = "neigeSB.canonsCouche";
 let canLayer = loadJSON(STORE_CANLAYER) || "pret";
 const CAN_LAYERS = [
   {id:"pret", lab:"Prêt", bins: () => [
-    {t:"prêt (froid et vent faible)", c:"#3fc43f", f: x => x.ready}, {t:"assez froid mais vent trop fort", c:"#ec835a", f: x => x.cold && !x.calm},
+    {t:"prêt dans 4 ou 5 scénarios sur 5", c:"#3fc43f", f: x => x.p >= 0.8}, {t:"prêt dans 3 scénarios sur 5", c:"#9be39b", f: x => x.p >= 0.5},
+    {t:"prêt dans 1 ou 2 scénarios sur 5", c:"#d6c34a", f: x => x.p > 0}, {t:"assez froid mais vent trop fort", c:"#ec835a", f: x => x.cold && !x.calm},
     {t:"limite : −2,5 à −3 °C humide", c:"#fab219", f: x => x.tw <= -2.5}, {t:"trop doux", c:"#5b6c7e", f: () => true}]},
   {id:"tw", lab:"Humide", bins: () => [
     {t:"−6 °C ou moins", c:"#b7d3f6", f: x => x.tw <= -6}, {t:"−3 à −6 °C", c:"#3fc43f", f: x => x.tw <= -3}, {t:"−2,5 à −3 °C", c:"#fab219", f: x => x.tw <= -2.5},
@@ -2561,14 +2595,17 @@ function canMapSVG(st, lit){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan des 203 canons, colorés selon la couche choisie">${s}</svg>`;
 }
 function canHoursSVG(day){
-  // une barre par heure : nombre de canons prêts, trait à 25
+  // une barre par heure : canons prêts dans le scénario médian ; trait fin = du scénario le plus doux au plus froid ;
+  // couleur = part des scénarios avec au moins 25 canons prêts
   const W = 360, top = 10, plot = 90, H = top + plot + 22, n = 24, bw = (W - 30) / n, max = CANONS.length;
   const y = v => top + plot - Math.min(v, max) / max * plot;
   let s = `<line x1="28" x2="${W}" y1="${y(START_N)}" y2="${y(START_N)}" stroke="#fab219" stroke-dasharray="4 3"/>`;
-  s += `<text x="24" y="${y(START_N) + 3}" fill="#fab219" font-size="9" text-anchor="end">25</text><text x="24" y="${y(max) + 8}" fill="#8597ab" font-size="9" text-anchor="end">${max}</text>`;
+  s += `<text x="24" y="${y(START_N) + 3}" fill="#fab219" font-size="9" text-anchor="end">${START_N}</text><text x="24" y="${y(max) + 8}" fill="#8597ab" font-size="9" text-anchor="end">${max}</text>`;
   day.hours.forEach(hh => { if(!hh) return; const hr = hourOf(axis[hh.i]), x = 30 + hr * bw;
-    const go = hh.nReady >= START_N, c = go ? "#3fc43f" : hh.n >= START_N ? "#ec835a" : "#3a4b5d";
-    if(hh.n > 0) s += `<rect x="${(x + 1).toFixed(1)}" y="${y(hh.n).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(top + plot - y(hh.n)).toFixed(1)}" rx="1.5" fill="${c}"/>`;
+    const c = hh.pGo >= 0.8 ? "#3fc43f" : hh.pGo >= 0.5 ? "#7fd67f" : hh.pGo > 0 ? "#fab219" : hh.n >= START_N ? "#ec835a" : "#3a4b5d";
+    const v = Math.max(hh.nReady, hh.pGo > 0 ? 0 : hh.n);
+    if(v > 0) s += `<rect x="${(x + 1).toFixed(1)}" y="${y(v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(top + plot - y(v)).toFixed(1)}" rx="1.5" fill="${c}"/>`;
+    if(hh.hi > hh.lo) s += `<line x1="${(x + bw / 2).toFixed(1)}" x2="${(x + bw / 2).toFixed(1)}" y1="${y(hh.hi).toFixed(1)}" y2="${y(hh.lo).toFixed(1)}" stroke="#e8eef5" stroke-opacity=".55" stroke-width="1.2"/>`;
     if(can.hour === hh.i) s += `<rect x="${x.toFixed(1)}" y="${top - 2}" width="${bw.toFixed(1)}" height="${plot + 4}" fill="none" stroke="#e8eef5" stroke-width="1.5" rx="2"/>`;
     s += `<rect data-h="${hh.i}" x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent"/>`; });
   [0, 6, 12, 18].forEach(hr => s += `<text x="${(30 + hr * bw + bw / 2).toFixed(1)}" y="${H - 6}" fill="#8597ab" font-size="9.5" text-anchor="middle">${hr}h</text>`);
@@ -2578,7 +2615,7 @@ function renderCanons(){
   if(!CANONS.length || !(results && usedModels().length)) return;
   const sum = canDaySummary();
   if(calSel >= sum.length) calSel = 0;
-  document.getElementById("canDays").innerHTML = sum.map((x, k) => `<button type="button" data-cand="${k}" aria-pressed="${k === calSel}" class="${x.go.length ? "go" : ""}">${cap(dayLabel(x.d.key))}<small>${x.go.length ? "✔ " + x.go.length + "\u00a0h" : "—"}</small></button>`).join("");
+  document.getElementById("canDays").innerHTML = sum.map((x, k) => `<button type="button" data-cand="${k}" aria-pressed="${k === calSel}" class="${x.go.length ? "go" : ""}">${cap(dayLabel(x.d.key))}<small>${x.go.length ? "✔ " + x.go.length + "\u00a0h" : x.best && x.best.pGo > 0 ? "≈ " + Math.round(x.best.pGo * 100) + "\u00a0%" : "—"}</small></button>`).join("");
   const day = sum[calSel];
   if(can.hour == null || !day.d.idx.includes(can.hour)) can.hour = (day.go[0] || day.best || {i: day.d.idx[0]}).i;
   document.getElementById("canHours").innerHTML = canHoursSVG(day);
@@ -2588,7 +2625,8 @@ function renderCanons(){
   const goH = hourRanges(day.go.map(x => hourOf(axis[x.i])));
   const sub = `${cap(whenTxt(axis[can.hour]))} : air ${temp(T0)} · 💧 ${rhTxt(RH0)} · vent ${num(hh.f.W, 0)}\u00a0km/h à ${SIM_REF} m · variation ${gradTxt(G)} (${hh.f.Gsrc}).<br>` +
     (day.go.length ? `<b>Ce jour-là, démarrage possible : ${goH}</b> (${day.go.length}\u00a0h).` : `Ce jour-là : pas de démarrage possible` +
-      (day.best ? ` (au mieux ${day.best.n} canon${day.best.n > 1 ? "s" : ""} assez froid${day.best.n > 1 ? "s" : ""} à ${hourOf(axis[day.best.i])}\u00a0h).` : "."));
+      (day.best ? (day.best.pGo > 0 ? ` (au mieux ${Math.round(day.best.pGo * 100)}\u00a0% des scénarios à ${hourOf(axis[day.best.i])}\u00a0h).`
+        : ` (au mieux ${day.best.nReady} canon${day.best.nReady > 1 ? "s" : ""} prêt${day.best.nReady > 1 ? "s" : ""} à ${hourOf(axis[day.best.i])}\u00a0h).`) : "."));
   // précipitations à cette heure (moyenne des modèles en altitude) : neige ou pluie selon l'altitude des canons
   let prTxt = "";
   if(isoModels.length){ const al = isoModels.map(isoAligned), p = mean(al.map(a => a.p[can.hour])), sl = mean(al.map(a => a.s[can.hour]));
@@ -2607,15 +2645,19 @@ function renderCanons(){
       const rg = a => a.length ? (Math.min(...a) === Math.max(...a) ? sgn(Math.min(...a)) : sgn(Math.min(...a)) + " à " + sgn(Math.max(...a))) : "";
       sunTxt = `☀ Soleil (${num(sNow.el, 0)}° au-dessus de l'horizon, ${num(sNow.dni, 0)}\u00a0W/m² en direct) : <b>${lit.length} canon${lit.length > 1 ? "s" : ""} au soleil</b>` +
         (dl.length ? ` (${rg(dl)})` : "") + `, ${ds.length} à l'ombre` + (ds.length ? ` (${rg(ds)})` : "") + "."; } }
-  const st = canonsState(can.hour, hh.f), tws = st.map(x => x.tw), ready = st.map((x, k) => x.ready ? k : -1).filter(k => k >= 0);
-  const n = ready.length, nCold = st.filter(x => x.cold).length, nWind = st.filter(x => x.cold && !x.calm).length, go = n >= START_N;
+  const pr = canonsProb(can.hour), st = pr.med.map((x, k) => Object.assign({p: pr.p[k]}, x)), tws = st.map(x => x.tw);
+  const ready = st.map((x, k) => x.p >= 0.5 ? k : -1).filter(k => k >= 0);   // prêts dans au moins 3 scénarios sur 5
+  const n = ready.length, nCold = st.filter(x => x.cold).length, nWind = st.filter(x => x.cold && !x.calm).length, go = pr.pGo >= 0.5;
+  const nS = Math.round(pr.pGo * pr.S), lo = Math.min(...pr.nReady), hi = Math.max(...pr.nReady);
   const ws = st.map(x => x.w).filter(w => w != null), rhs = st.map(x => x.rh);
   // altitude du 25e canon le plus froid
   const sortedK = tws.map((t, k) => k).sort((a, b) => tws[a] - tws[b]), k25 = sortedK[START_N - 1];
-  document.getElementById("canStart").className = "can-start " + (go ? "ok" : "no");
-  document.getElementById("canStart").innerHTML = `<div class="t">${go ? "✔ Démarrage possible" : "✗ Démarrage impossible"} : ${n} canon${n > 1 ? "s" : ""} prêt${n > 1 ? "s" : ""}</div>
-    <div class="d">Prêt = −3\u00a0°C humide ou moins <b>et</b> vent sous ${num(settings.wind, 0)}\u00a0km/h à son altitude. ${nCold} canon${nCold > 1 ? "s" : ""} assez froid${nCold > 1 ? "s" : ""}` +
-      (nWind ? `, dont <b>${nWind} arrêté${nWind > 1 ? "s" : ""} par le vent</b>` : "") + `. Il en faut ${START_N} sur ${CANONS.length}. Le 25e canon le plus froid
+  document.getElementById("canStart").className = "can-start " + (go ? "ok" : pr.pGo > 0 ? "maybe" : "no");
+  document.getElementById("canStart").innerHTML = `<div class="t">${go ? "✔ Démarrage probable" : pr.pGo > 0 ? "≈ Démarrage incertain" : "✗ Démarrage impossible"} :
+    ${nS} scénario${nS > 1 ? "s" : ""} sur ${pr.S} avec au moins ${START_N} canons prêts</div>
+    <div class="d">Canons prêts selon les scénarios : <b>${lo === hi ? lo : lo + " à " + hi}</b> (scénario médian : ${pr.nReady[Math.floor(pr.S / 2)]}) ; prêts dans au moins 3 scénarios sur 5 : <b>${n}</b>.</div>
+    <div class="d">Prêt = −3\u00a0°C humide ou moins <b>et</b> vent sous ${num(settings.wind, 0)}\u00a0km/h à son altitude. Scénario médian : ${nCold} canon${nCold > 1 ? "s" : ""} assez froid${nCold > 1 ? "s" : ""}` +
+      (nWind ? `, dont <b>${nWind} arrêté${nWind > 1 ? "s" : ""} par le vent</b>` : "") + `. Il en faut ${START_N} sur ${CANONS.length}. Le ${START_N}e canon le plus froid
       (n°\u00a0${CANONS[k25][0]}, ${CANONS[k25][3]}\u00a0m) est à ${temp(tws[k25])} humide.</div><div class="d">${sub}</div>
     <div class="d">Sur les canons : 💧 ${rhTxt(Math.min(...rhs)) === rhTxt(Math.max(...rhs)) ? rhTxt(rhs[0]) : rhTxt(Math.min(...rhs)) + " à " + rhTxt(Math.max(...rhs))} · vent ${!ws.length ? "—" : (num(Math.min(...ws), 0) === num(Math.max(...ws), 0) ? num(Math.min(...ws), 0) : num(Math.min(...ws), 0) + " à " + num(Math.max(...ws), 0)) + "\u00a0km/h"}${prTxt ? " · " + prTxt : ""}</div><div class="d">${sunTxt}</div>`;
   if(can.sel != null && can.sel >= CANONS.length) can.sel = null;
@@ -2625,12 +2667,12 @@ function renderCanons(){
   st.forEach(x => cnt[bins.findIndex(b => b.f(x))]++);
   document.getElementById("canLegend").innerHTML = bins.map((b, k) => `<span><i style="background:${b.c};border-radius:50%"></i>${b.t} · ${cnt[k]}</span>`).join("") +
     (sNow ? `<span><i style="background:none;border:2px solid #ffd54a;border-radius:50%"></i>au soleil</span>` : "") +
-    `<span><i style="background:#3fc43f"></i>barres : canons assez froids (vert = au moins 25 prêts, orange = le vent empêche)</span>`;
+    `<span><i style="background:#3fc43f"></i>barres : canons prêts (scénario médian ; trait = du plus doux au plus froid des 5 scénarios) ; vert : démarrage probable, jaune : incertain, orange : le vent empêche</span>`;
   // numéros : on affiche d'abord la liste la plus courte (prêts, ou pas prêts quand presque tous le sont)
   const sortN = arr => arr.sort((a, b) => parseInt(a) - parseInt(b) || a.localeCompare(b));
   const nums = sortN(ready.map(k => CANONS[k][0]));
-  const notNums = sortN(CANONS.filter((c, k) => !st[k].ready).map(c => c[0]));
-  document.getElementById("canList").innerHTML = !n ? "<b>Aucun canon prêt.</b>"
+  const notNums = sortN(CANONS.filter((c, k) => st[k].p < 0.5).map(c => c[0]));
+  document.getElementById("canList").innerHTML = !n ? "<b>Aucun canon prêt dans au moins 3 scénarios sur 5.</b>"
     : n === CANONS.length ? `<b>Les ${n} canons sont prêts.</b>`
     : n > CANONS.length / 2 ? `<b>Canons prêts : ${n} sur ${CANONS.length}.</b> Pas prêts (${notNums.length}) : ${notNums.join(", ")}` +
         `<details><summary>Voir les numéros des ${n} canons prêts</summary>${nums.join(", ")}</details>`
@@ -2660,7 +2702,8 @@ function canInfo(st, ctx){
     : (() => { const need = airNeeded(x.rh, START_TW, pressureAt(c[3])), gap = x.T - need;
         return `pas prêt : trop doux (avec ${rhTxt(x.rh)} d'humidité, il faudrait un air à ${temp(need)} ou moins : ` +
           (gap < 0.1 ? "il s'en faut de moins de 0,1\u00a0°C)" : `${num(gap)}\u00a0°C de trop)`); })();
-  el.innerHTML = `<b>Canon n° ${c[0]}</b> · ${c[3]}\u00a0m · humide <b style="color:${x.ready ? "#3fc43f" : tw <= -2.5 ? "#fab219" : "var(--ink2)"}">${temp(tw)}</b> → <b>${why}</b>` +
+  const pTxt = x.p != null ? ` · prêt dans <b>${Math.round(x.p * 5)} scénario${Math.round(x.p * 5) > 1 ? "s" : ""} sur 5</b>` : "";
+  el.innerHTML = `<b>Canon n° ${c[0]}</b> · ${c[3]}\u00a0m${pTxt}<br>scénario médian : humide <b style="color:${x.ready ? "#3fc43f" : tw <= -2.5 ? "#fab219" : "var(--ink2)"}">${temp(tw)}</b> → <b>${why}</b>` +
     `<br>air ${temp(x.T)}${x.dT ? ` (dont ${sgn(x.dT)} dû au soleil ou à l'ombre)` : ""} · 💧 ${rhTxt(x.rh)} ${rhTag(x.rh)} · vent ${x.w == null ? "—" : num(x.w, 0) + "\u00a0km/h"}` + canSunInfo(can.sel);
 }
 // température de l'air maximale pour atteindre le seuil de température humide, à cette hygrométrie
@@ -3297,7 +3340,7 @@ const INFO = {
     production probable (au moins 50 %).</li><li><b>Températures</b> : air (orange) et température humide (bleu) ; trait vert = seuil ; zone verte
     = assez froid.</li><li><b>Humidité</b> (zone turquoise, 0 à 100 %) et <b>soleil direct</b> prévu (zone jaune, 0 à 1000 W/m²).</li>
     <li><b>Vent</b> (ligne blanche, orange au-dessus du seuil) et <b>précipitations</b> (barres : bleu = pluie, blanc = neige).</li>
-    ${CANONS.length ? `<li><b>Canons</b> : vert quand au moins 25 canons sont prêts (prévisions à ${SIM_REF} m, avec le soleil).</li>` : ""}</ul>
+    ${CANONS.length ? `<li><b>Canons</b> : vert quand au moins ${START_N} canons sont prêts (prévisions à ${SIM_REF} m, avec le soleil).</li>` : ""}</ul>
     <p>Touchez une heure : toutes les valeurs s'affichent, avec ce qui empêche de produire (trop doux, vent) ou ce qui aide (air sec), et
     l'air qu'il faudrait pour atteindre le seuil avec l'humidité prévue.</p>`],
   heure: ["Heure par heure", `<p>Une barre par heure : plus elle est haute et claire, plus les chances de pouvoir produire sont
@@ -3378,15 +3421,18 @@ const INFO = {
     choisis). Plus la case est claire, plus l'air est sec, donc favorable à la production :</p><ul><li><b>très sec</b> : 50 % ou moins ;</li>
     <li><b>sec</b> : 50 à 70 % ;</li><li><b>humide</b> : 70 à 85 % ;</li><li><b>très humide</b> : plus de 85 %.</li></ul><p>Pour aujourd'hui,
     seules les heures restantes comptent.</p>`],
-  canons: ["Canons : démarrage de l'installation", `<p>Règle de démarrage : <b>au moins 25 canons à −3 °C de température humide
-    ou moins</b> (et un vent sous le seuil de l'onglet Réglages).</p><ul><li>Le calcul se fait <b>d'après les prévisions</b> (après
+  canons: ["Canons : démarrage de l'installation", `<p>Règle de démarrage : <b>au moins ${START_N} canons (enneigeurs) à −3 °C de température humide
+    ou moins</b> (et un vent sous le seuil de l'onglet Réglages).</p><ul><li><b>5 scénarios</b> : plutôt qu'un seul scénario moyen (qui donne
+    du tout ou rien : presque tous les canons prêts, ou aucun), le calcul prend 5 scénarios des modèles choisis à ${SIM_REF} m, du plus doux au plus
+    froid (rangs 10, 30, 50, 70 et 90 %, chaque modèle comptant autant). « Démarrage probable » : au moins ${START_N} canons prêts dans 3 scénarios sur 5
+    ou plus ; « incertain » : dans 1 ou 2 ; chaque canon a sa probabilité d'être prêt (couleur « Prêt » du plan, fiche du canon).</li><li>Le calcul se fait <b>d'après les prévisions</b> (après
     « Calculer ») : air et hygrométrie prévus à ${SIM_REF} m, variation de température avec l'altitude prévue par les modèles, puis température
     humide à l'altitude de chacun des 203 canons. Il ne dépend pas des curseurs du simulateur.</li><li><b>Jour par jour</b> : le jour est celui choisi dans le calendrier
-    (toucher un carré ou un jour ici change les deux) ; les barres donnent, heure par heure, le nombre de canons prêts (vert : démarrage possible ;
-    orange : assez de canons mais trop de vent). Touchez une barre pour voir le plan à cette heure. Le nombre sous chaque jour = heures
+    (toucher un carré ou un jour ici change les deux) ; les barres donnent, heure par heure, le nombre de canons prêts dans le scénario médian, avec un trait du
+    scénario le plus doux au plus froid (vert : démarrage probable ; jaune : incertain ; orange : assez de canons froids mais trop de vent). Touchez une barre pour voir le plan à cette heure. Le nombre sous chaque jour = heures
     où l'on peut démarrer.</li><li><b>Prêt</b> = température humide de −3 °C ou moins <b>et</b> vent sous le seuil des Réglages <b>à l'altitude du canon</b>
     (vent interpolé entre les points de prévision 1450 à 2200 m).</li><li><b>Plan</b> : chaque point est un canon. Choisissez sa couleur :
-    <b>Prêt</b> (vert prêt, orange assez froid mais trop de vent, jaune limite, gris trop doux), <b>Humide</b>, <b>Air</b>, <b>Humidité</b>,
+    <b>Prêt</b> (vert : prêt dans 4 ou 5 scénarios sur 5, vert clair : 3, jaune : 1 ou 2, orange : assez froid mais trop de vent, gris : trop doux), <b>Humide</b>, <b>Air</b>, <b>Humidité</b>,
     <b>Vent</b> ou <b>Soleil</b> (réchauffé au soleil, refroidi à l'ombre) ; la légende compte les canons de chaque couleur. Touchez un canon
     pour tout voir : altitude, air (et effet du soleil), humidité, température humide, vent, exposition, heures de soleil, et pourquoi il est
     prêt ou non (trop doux, avec l'air qu'il faudrait ; vent trop fort). Le cadre du haut donne aussi l'humidité et le vent sur l'ensemble des

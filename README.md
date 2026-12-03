@@ -201,6 +201,18 @@ plus sec : un seul gradient en ligne droite ne suffit plus. Case **« 2ᵉ mesur
 
 Les réglages du simulateur sont gardés dans le téléphone.
 
+## Modèles des courbes
+
+En tête de l'onglet **Graphiques**, des boutons choisissent les modèles à tracer sur les courbes (Récapitulatif : température
+humide, humidité, vent ; Humidité ; Vent et précipitations). Tous les modèles qui ont répondu sont proposés, même ceux qui ne
+sont pas cochés dans Réglages (AROME HD, ARPEGE…).
+
+- **Aucun modèle choisi** (« Moyenne des modèles utilisés ») : la ligne épaisse est la moyenne de tous les modèles utilisés.
+- **Des modèles choisis** : chacun est tracé en ligne fine de sa couleur (moyenne de ses scénarios), et la ligne épaisse est
+  **la moyenne de ces modèles** (chacun compte autant). Le détail d'une heure donne la valeur de chaque modèle.
+- Les chances de produire, les zones de dispersion et le calendrier restent calculés sur les modèles utilisés (Réglages).
+  Le choix est gardé dans le téléphone.
+
 ## Récapitulatif (graphique combiné)
 
 En tête de l'onglet **Graphiques** : toutes les prévisions à l'altitude choisie sur la même ligne de temps, en 5 bandes

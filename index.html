@@ -477,6 +477,12 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
   <div class="tab hidden" id="tab-graphs" role="tabpanel" aria-labelledby="tb-graphs">
       <p class="empty muted">Appuyez sur « Calculer » en haut pour charger les prévisions.</p>
     <div class="res hidden">
+      <section id="secCurves">
+        <h2>Modèles des courbes <button type="button" class="info" data-info="curves" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <div class="small muted" id="curvesSub"></div>
+        <div class="tf-chips" id="curveChips" aria-label="Modèles affichés sur les courbes"></div>
+      </section>
+
       <section id="secRecap">
         <h2>Récapitulatif — <span class="altName"></span> <button type="button" class="info" data-info="recap" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="small muted">Toutes les données sur la même ligne de temps : chances de produire, températures, humidité et soleil,
@@ -1569,7 +1575,7 @@ function render(){
   renderRecap();
   renderSimple();
   if(curTab === "simu") renderSimu();
-  renderBasis(); renderDays(); renderStarts(); renderChart(); renderHum(); renderSpaghetti(); renderIso(); renderWind(); renderInv(); renderCalendar(); renderCanons(); renderAltTable(); renderHumTable(); renderModelTable(); renderMissing();
+  renderBasis(); renderDays(); renderStarts(); renderChart(); renderHum(); renderSpaghetti(); renderCurves(); renderIso(); renderWind(); renderInv(); renderCalendar(); renderCanons(); renderAltTable(); renderHumTable(); renderModelTable(); renderMissing();
 }
 
 /* Jour par jour : schéma de la pente avec 3 altitudes */
@@ -2809,11 +2815,51 @@ function simForecast(alt = sim.ref){
   return {T, RH, G, n: gs.length, derived};
 }
 
+/* ---------- Modèles des courbes (Graphiques) ---------- */
+// Choisis : chaque modèle est tracé en ligne fine sur les courbes (récapitulatif, humidité, vent), et la ligne épaisse est la
+// moyenne de ces modèles (chacun compte autant). Aucun choisi : la ligne épaisse est la moyenne de tous les modèles utilisés.
+const STORE_CURVES = "neigeSB.courbes";
+let curveSel = new Set(loadJSON(STORE_CURVES) || []);
+// couleurs éloignées de l'orange (air), du bleu (humide) et du turquoise (humidité) des courbes moyennes
+const CURVE_COLS = ["#f48fb1", "#c5e1a5", "#b39ddb", "#fff176", "#e57373", "#bcaaa4", "#ce93d8", "#a5d6a7", "#ffab91", "#9fa8da", "#ef9a9a", "#e6ee9c", "#b0bec5", "#f8bbd0", "#d1c4e9", "#dce775"];
+const seriesCache = new Map();
+function modelSeries(m, ai){   // moyenne des scénarios du modèle, alignée sur les heures de l'axe
+  const ck = m.kind + m.id + "|" + ai + "|" + fetchedAt + "|" + localOn;
+  if(seriesCache.has(ck)) return seriesCache.get(ck);
+  const H = axis.length, o = {T: new Array(H).fill(null), Tw: new Array(H).fill(null), RH: new Array(H).fill(null), W: new Array(H).fill(null)}, p = m.points[ai];
+  p.time.forEach((t, j) => { const h = axisIdx.get(t); if(h === undefined) return;
+    o.T[h] = mean(p.members.map(mb => mb.t[j])); o.Tw[h] = mean(p.members.map(mb => mb.tw[j]));
+    o.RH[h] = mean(p.members.map(mb => mb.rh[j])); o.W[h] = mean(p.members.map(mb => mb.w[j])); });
+  seriesCache.set(ck, o); return o;
+}
+function curveData(ai){
+  const list = models.filter(m => curveSel.has(mkey(m.kind, m.id))).map((m, k) => ({m, label: m.label + (m.kind === "ens" ? " (ens.)" : ""), color: CURVE_COLS[k % CURVE_COLS.length], s: modelSeries(m, ai)}));
+  const R = results[ai];
+  if(!list.length) return {list, mean: {T: R.T, Tw: R.Tw, RH: R.RH, W: R.W}, all: true};
+  const avg = f => axis.map((t, h) => mean(list.map(c => c.s[f][h])));
+  return {list, mean: {T: avg("T"), Tw: avg("Tw"), RH: avg("RH"), W: avg("W")}, all: false};
+}
+// lignes fines d'un champ pour chaque modèle choisi
+function curveLines(cd, f, path, yf){ return cd.list.map(c => `<path d="${path(c.s[f], yf)}" fill="none" stroke="${c.color}" stroke-width="1.1" stroke-opacity=".85"/>`).join(""); }
+function curveLegend(cd){ return cd.list.map(c => `<span><i style="background:${c.color};height:3px;vertical-align:4px"></i>${esc(c.label)}</span>`).join(""); }
+function curveVals(cd, f, h, fmt){ return cd.list.length ? `<br><span class="small">${cd.list.map(c => `<span style="color:${c.color}">${esc(c.label)}</span> ${c.s[f][h] == null ? "—" : fmt(c.s[f][h])}`).join(" · ")}</span>` : ""; }
+function renderCurves(){
+  // tous les modèles disponibles pour ce calcul, même ceux qui ne sont pas utilisés pour les chances (Réglages)
+  const used = usedModels(), avail = models.slice().sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "det" ? -1 : 1));
+  for(const k of [...curveSel]) if(!avail.some(m => mkey(m.kind, m.id) === k)) curveSel.delete(k);
+  document.getElementById("curveChips").innerHTML = `<button type="button" data-curve="" aria-pressed="${!curveSel.size}">Moyenne des modèles utilisés</button>` +
+    avail.map(m => { const k = mkey(m.kind, m.id); return `<button type="button" data-curve="${k}" aria-pressed="${curveSel.has(k)}">${esc(m.label)}${m.kind === "ens" ? " (ens.)" : ""}</button>`; }).join("");
+  document.getElementById("curvesSub").textContent = curveSel.size
+    ? `${curveSel.size} modèle${curveSel.size > 1 ? "s" : ""} tracé${curveSel.size > 1 ? "s" : ""} en lignes fines ; la ligne épaisse est leur moyenne. Les zones claires (dispersion) et les chances restent calculées sur tous les modèles utilisés.`
+    : `Ligne épaisse = moyenne des ${used.length} modèles utilisés (Réglages). Touchez des modèles (tous ceux qui ont répondu, ${avail.length}) pour les tracer un par un ; la ligne épaisse devient alors leur moyenne.`;
+}
+
 /* ---------- Graphique récapitulatif : toutes les données croisées sur la même ligne de temps ---------- */
 const RC = {T:"#f0a64b", Tw:"#6da7ec", RH:"#5fd3c0", sun:"#ffd54a", W:"#e8eef5", over:"#ec835a", rain:"#4a8fe0", snow:"#e8eef5"};
 let recapData = null;
 function renderRecap(){
-  const R = results[selAlt], H = axis.length, used = usedModels();
+  const R0 = results[selAlt], H = axis.length, used = usedModels(), cd = curveData(selAlt);
+  const R = Object.assign({}, R0, cd.mean);   // courbes : moyenne des modèles choisis (ou de tous)
   const sec = document.getElementById("secRecap");
   sec.classList.toggle("hidden", !used.length);
   if(!used.length) return;
@@ -2864,10 +2910,11 @@ function renderRecap(){
   s += `<rect x="0" y="${yT(thrT)}" width="${W}" height="${P.temp.y + P.temp.h - yT(thrT)}" fill="#3fc43f" fill-opacity=".08"/>`;
   s += `<line x1="0" x2="${W}" y1="${yT(0)}" y2="${yT(0)}" stroke="#5b6c7e"/>`;
   s += `<line x1="0" x2="${W}" y1="${yT(thrT)}" y2="${yT(thrT)}" stroke="#3fc43f" stroke-dasharray="5 4"/>`;
-  s += `<path d="${path(R.T, yT)}" fill="none" stroke="${RC.T}" stroke-width="2"/><path d="${path(R.Tw, yT)}" fill="none" stroke="${RC.Tw}" stroke-width="2.4"/>`;
+  s += curveLines(cd, "Tw", path, yT);
+  s += `<path d="${path(R.T, yT)}" fill="none" stroke="${RC.T}" stroke-width="2"/><path d="${path(R.Tw, yT)}" fill="none" stroke="${RC.Tw}" stroke-width="2.6"/>`;
   // 3. humidité (zone) et soleil direct (zone jaune)
   s += `<line x1="0" x2="${W}" y1="${yH(70)}" y2="${yH(70)}" stroke="${RC.RH}" stroke-opacity=".5" stroke-dasharray="4 4"/>`;
-  s += `<path d="${area(R.RH, yH, P.hum.y + P.hum.h)}" fill="${RC.RH}" fill-opacity=".28"/><path d="${path(R.RH, yH)}" fill="none" stroke="${RC.RH}" stroke-width="1.6"/>`;
+  s += `<path d="${area(R.RH, yH, P.hum.y + P.hum.h)}" fill="${RC.RH}" fill-opacity=".28"/>` + curveLines(cd, "RH", path, yH) + `<path d="${path(R.RH, yH)}" fill="none" stroke="${RC.RH}" stroke-width="1.8"/>`;
   if(dni.some(v => v > 0)) s += `<path d="${area(dni.map(v => v > 0 ? v : null), yS, P.hum.y + P.hum.h)}" fill="${RC.sun}" fill-opacity=".45"/>`;
   // nébulosité (0 à 100 %, même échelle que l'humidité)
   const cc = axis.map(t => { const r = sunData && sunData.byKey.get(t); return r && r.cc != null ? r.cc : null; });
@@ -2878,7 +2925,8 @@ function renderRecap(){
     const sn = snow[i] != null && snow[i] <= alt, yy = Math.min(yP(p), P.wind.y + P.wind.h - 2);
     s += `<rect x="${i * CH.step + 1}" y="${yy.toFixed(1)}" width="${CH.bar}" height="${(P.wind.y + P.wind.h - yy).toFixed(1)}" rx="1" fill="${sn ? RC.snow : RC.rain}" fill-opacity="${sn ? .55 : .8}"/>`; }
   s += `<line x1="0" x2="${W}" y1="${yW(thrW)}" y2="${yW(thrW)}" stroke="${RC.over}" stroke-dasharray="5 4"/>`;
-  s += `<path d="${path(R.W, yW)}" fill="none" stroke="${RC.W}" stroke-width="1.8"/><path d="${path(R.W.map(v => v != null && v > thrW ? v : null), yW)}" fill="none" stroke="${RC.over}" stroke-width="2.4"/>`;
+  s += curveLines(cd, "W", path, yW);
+  s += `<path d="${path(R.W, yW)}" fill="none" stroke="${RC.W}" stroke-width="2"/><path d="${path(R.W.map(v => v != null && v > thrW ? v : null), yW)}" fill="none" stroke="${RC.over}" stroke-width="2.4"/>`;
   // 5. canons prêts (au moins 25 = démarrage possible)
   for(let i = 0; i < H; i++){ const n = canN[i]; if(n == null) continue;
     const c = n >= START_N ? (canWind[i] ? "#3fc43f" : RC.over) : n > 0 ? "#2f5a3a" : "#1c2836";
@@ -2906,14 +2954,16 @@ function renderRecap(){
     `<span>${sw(RC.W)}vent</span><span>${sw("none", 0, `;border-top:2px dashed ${RC.over};border-radius:0;vertical-align:3px`)}seuil de vent ${num(thrW, 0)} km/h</span>` +
     `<span>${sw(RC.rain, 8)}pluie</span><span>${sw("rgba(232,238,245,.6)", 8)}neige</span>` +
     (CANONS.length ? `<span>${sw("#3fc43f", 10)}canons : au moins ${START_N} prêts</span>` : "");
-  recapData = {pr, snow, iso0, dni, canN, canR, canWind, alt};
+  if(!cd.all) document.getElementById("recapLegend").innerHTML += `<span><b>Lignes fines</b> (température humide, humidité, vent) :</span>` + curveLegend(cd);
+  recapData = {cd, pr, snow, iso0, dni, canN, canR, canWind, alt};
   const svg = document.getElementById("recapSvg");
   svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showRecap(+i); });
   svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showRecap(+i); } });
   showRecap(R.windows.length ? R.windows[0].s : 0);
 }
 function showRecap(i){
-  const R = results[selAlt], d = recapData; if(!d) return;
+  const d = recapData; if(!d) return;
+  const R = Object.assign({}, results[selAlt], d.cd.mean);
   const sel = document.getElementById("recapSel"); if(sel) sel.setAttribute("x", i * CH.step);
   const thrT = settings.tw, thrW = settings.wind, m = v => v == null ? "—" : (Math.round(v / 10) * 10).toLocaleString("fr-FR") + " m";
   const p = d.pr[i], sn = d.snow[i] != null && d.snow[i] <= d.alt;
@@ -2932,7 +2982,7 @@ function showRecap(i){
   if(d.dni[i] > 200) why.push(`<b>soleil</b> (${num(d.dni[i], 0)} W/m²) : les pentes exposées se réchauffent`);
   if(p != null && p >= 0.05) why.push(`${sn ? "<b>neige</b>" : "<b>pluie</b>"} (${num(p)} mm/h)`);
   const ok = R.pct[i] != null && R.pct[i] >= 0.5;
-  document.getElementById("recapInfo").innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — <b style="color:${bin(R.pct[i] || 0).c}">${pctTxt(R.pct[i])} de chances</b> de produire à ${d.alt} m<br>` +
+  document.getElementById("recapInfo").innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — <b style="color:${(R.pct[i] || 0) >= 0.3 ? bin(R.pct[i]).c : "var(--ink2)"}">${pctTxt(R.pct[i])} de chances</b> de produire à ${d.alt} m<br>` +
     `air <b style="color:${RC.T}">${temp(R.T[i])}</b> · humide <b style="color:${RC.Tw}">${temp(R.Tw[i])}</b> · 💧 <b style="color:${RC.RH}">${rhTxt(R.RH[i])}</b>` +
     (d.dni[i] != null ? ` · ☀ ${num(d.dni[i], 0)} W/m²` : "")+
     (() => { const r = sunData && sunData.byKey.get(axis[i]); return r && r.cc != null ? ` · ☁ ${Math.round(r.cc)} %` + (r.low != null ? ` (bas ${Math.round(r.low)} %)` : "") : ""; })() +
@@ -2940,6 +2990,7 @@ function showRecap(i){
     (p == null ? "précipitations —" : p >= 0.05 ? `${sn ? "neige" : "pluie"} ${num(p)} mm/h` : "pas de précipitations") +
     ` · iso 0 : ${m(d.iso0[i])} · limite pluie-neige : ${m(d.snow[i])}` +
     (d.canN[i] != null ? `<br>canons prêts (prévisions à ${SIM_REF} m) : <b style="color:${d.canN[i] >= START_N && d.canWind[i] ? "#3fc43f" : "inherit"}">${d.canR[i]} / ${CANONS.length}</b>${d.canN[i] >= START_N ? (d.canWind[i] ? " → démarrage possible" : ` (${d.canN[i]} assez froids, mais le vent en arrête trop)`) : ` (il en faut ${START_N})`}` : "") +
+    (d.cd.list.length ? `<br><span class="small">Humide par modèle :</span>` + curveVals(d.cd, "Tw", i, temp).replace("<br>", " ") : "") +
     `<div class="why ${ok ? "ok" : "no"}">${ok ? "✔ Conditions favorables" : "✗ Production peu probable"}${why.length ? " — " + why.join(" · ") : ""}</div>`;
 }
 
@@ -2947,7 +2998,7 @@ function showRecap(i){
 const HUM_COL = "#5fd3c0";
 let humData = null;
 function renderHum(){
-  const R = results[selAlt], H = axis.length, used = usedModels();
+  const cd = curveData(selAlt), R = Object.assign({}, results[selAlt], cd.mean), H = axis.length, used = usedModels();
   const sec = document.getElementById("secHum");
   sec.classList.toggle("hidden", !used.length);
   if(!used.length) return;
@@ -2981,7 +3032,8 @@ function renderHum(){
     const up = [], dn = []; for(let k = i; k <= j; k++){ up.push(xc(k).toFixed(1) + "," + y(q90[k]).toFixed(1)); dn.unshift(xc(k).toFixed(1) + "," + y(q10[k]).toFixed(1)); }
     band += `<polygon points="${up.concat(dn).join(" ")}"/>`; i = j + 1; }
   s += `<g fill="${HUM_COL}" fill-opacity=".22">${band}</g>`;
-  s += `<path d="${path(R.RH)}" fill="none" stroke="${HUM_COL}" stroke-width="2.4"/>`;
+  s += curveLines(cd, "RH", (a, yf) => path(a), null);
+  s += `<path d="${path(R.RH)}" fill="none" stroke="${HUM_COL}" stroke-width="2.6"/>`;
   s += `<rect id="humSel" x="-20" y="${top - 2}" width="${CH.step}" height="${plot + 4}" fill="none" stroke="#e8eef5" stroke-width="1.5" rx="2"/>`;
   for(let i = 0; i < H; i++) s += `<rect data-i="${i}" x="${i*CH.step}" y="0" width="${CH.step}" height="${Ht}" fill="transparent"/>`;
   document.getElementById("humScroll").innerHTML = `<svg id="humSvg" width="${W}" height="${Ht}" role="img" aria-label="Humidité de l'air heure par heure">${s}</svg>`;
@@ -2993,19 +3045,21 @@ function renderHum(){
     `<span><i style="background:rgba(95,211,192,.35);height:10px;vertical-align:-1px"></i>8 scénarios sur 10</span>` +
     `<span><i style="background:none;border-top:2px dashed ${HUM_COL};height:0;border-radius:0;vertical-align:3px"></i>70 % : air sec en dessous</span>` +
     `<span><i style="background:rgba(95,211,192,.18);height:10px;vertical-align:-1px"></i>zone sèche (sous 70 %) et très sèche (sous 50 %)</span>`;
-  humData = {q10, q90};
+  if(!cd.all) document.getElementById("humLegend").innerHTML += curveLegend(cd);
+  humData = {q10, q90, cd};
   const svg = document.getElementById("humSvg");
   svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showHum(+i); });
   svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showHum(+i); } });
   showHum(R.windows.length ? R.windows[0].s : 0);
 }
 function showHum(i){
-  const R = results[selAlt], d = humData; if(!d) return;
+  const d = humData; if(!d) return;
+  const R = Object.assign({}, results[selAlt], d.cd.mean);
   const sel = document.getElementById("humSel"); if(sel) sel.setAttribute("x", i * CH.step);
   const gap = R.T[i] != null && R.Tw[i] != null ? R.T[i] - R.Tw[i] : null;
   document.getElementById("humInfo").innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — humidité <b>${rhTxt(R.RH[i])}</b> ${rhTag(R.RH[i])}` +
     (d.q10[i] != null ? ` <span class="muted">(8 scénarios sur 10 entre ${rhTxt(d.q10[i])} et ${rhTxt(d.q90[i])})</span>` : "") +
-    `<br>air ${temp(R.T[i])} → humide ${temp(R.Tw[i])}${gap == null ? "" : gap < 0.6 ? ` : air presque saturé, la température humide reste proche de celle de l'air` : ` : l'air sec abaisse la température de ${num(gap)}\u00a0°C`} · ${pctTxt(R.pct[i])} de chances`;
+    curveVals(d.cd, "RH", i, rhTxt) + `<br>air ${temp(R.T[i])} → humide ${temp(R.Tw[i])}${gap == null ? "" : gap < 0.6 ? ` : air presque saturé, la température humide reste proche de celle de l'air` : ` : l'air sec abaisse la température de ${num(gap)}\u00a0°C`} · ${pctTxt(R.pct[i])} de chances`;
 }
 
 /* ---------- Graphique iso 0 °C et limite pluie-neige ---------- */
@@ -3105,7 +3159,7 @@ function showIso(i){
 const WIND_COL = "#e8eef5", WIND_OVER = "#ec835a";
 let windData = null;
 function renderWind(){
-  const R = results[selAlt], H = axis.length, used = usedModels();
+  const cd = curveData(selAlt), R = Object.assign({}, results[selAlt], cd.mean), H = axis.length, used = usedModels();
   const sec = document.getElementById("secWind");
   sec.classList.toggle("hidden", !used.length);
   if(!used.length) return;
@@ -3155,7 +3209,8 @@ function renderWind(){
     band += `<polygon points="${up.concat(dn).join(" ")}"/>`; i = j + 1; }
   s += `<g fill="${WIND_COL}" fill-opacity=".13">${band}</g>`;
   s += `<line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" stroke="${WIND_OVER}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-  s += `<path d="${path(R.W)}" fill="none" stroke="${WIND_COL}" stroke-width="2.2"/>`;
+  s += curveLines(cd, "W", (a, yf) => path(a), null);
+  s += `<path d="${path(R.W)}" fill="none" stroke="${WIND_COL}" stroke-width="2.4"/>`;
   s += `<path d="${path(R.W.map(v => v != null && v > thr ? v : null))}" fill="none" stroke="${WIND_OVER}" stroke-width="2.6"/>`;
   s += `<rect id="windSel" x="-20" y="${top - 2}" width="${CH.step}" height="${plot + 4}" fill="none" stroke="#e8eef5" stroke-width="1.5" rx="2"/>`;
   for(let i = 0; i < H; i++) s += `<rect data-i="${i}" x="${i*CH.step}" y="0" width="${CH.step}" height="${Ht}" fill="transparent"/>`;
@@ -3172,19 +3227,21 @@ function renderWind(){
     `<span><i style="background:${WIND_OVER};height:3px;vertical-align:4px"></i>vent trop fort</span>` +
     `<span><i style="background:${ISO_COL.snowfall};opacity:.7;height:8px;vertical-align:0"></i>neige à ${alt} m</span>` +
     `<span><i style="background:#4a8fe0;height:8px;vertical-align:0"></i>pluie à ${alt} m</span>`;
-  windData = {q10, q90, pr, snow, alt, thr, dayPr};
+  if(!cd.all) document.getElementById("windLegend").innerHTML += curveLegend(cd);
+  windData = {cd, q10, q90, pr, snow, alt, thr, dayPr};
   const svg = document.getElementById("windSvg");
   svg.addEventListener("click", ev => { const i = ev.target.getAttribute("data-i"); if(i != null) showWind(+i); });
   svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse"){ const i = ev.target.getAttribute("data-i"); if(i != null) showWind(+i); } });
   showWind(R.windows.length ? R.windows[0].s : 0);
 }
 function showWind(i){
-  const R = results[selAlt], d = windData; if(!d) return;
+  const d = windData; if(!d) return;
+  const R = Object.assign({}, results[selAlt], d.cd.mean);
   const sel = document.getElementById("windSel"); if(sel) sel.setAttribute("x", i * CH.step);
   const w = R.W[i], p = d.pr[i], sn = d.snow[i] != null && d.snow[i] <= d.alt, di = days.findIndex(x => x.idx.includes(i));
   document.getElementById("windInfo").innerHTML = `<b>${cap(whenTxt(axis[i]))}</b> — vent <b>${w == null ? "—" : num(w, 0) + " km/h"}</b>` +
     (d.q10[i] != null ? ` <span class="muted">(8 scénarios sur 10 entre ${num(d.q10[i], 0)} et ${num(d.q90[i], 0)})</span>` : "") +
-    (w == null ? "" : w > d.thr ? ` · <b style="color:${WIND_OVER}">trop fort</b> pour produire (seuil ${num(d.thr, 0)} km/h)` : ` · sous le seuil de ${num(d.thr, 0)} km/h ✔`) + "<br>" +
+    curveVals(d.cd, "W", i, v => num(v, 0) + "\u00a0km/h") + (w == null ? "" : w > d.thr ? ` · <b style="color:${WIND_OVER}">trop fort</b> pour produire (seuil ${num(d.thr, 0)} km/h)` : ` · sous le seuil de ${num(d.thr, 0)} km/h ✔`) + "<br>" +
     (p == null ? "précipitations : pas de prévision" : p >= 0.05 ? `précipitations <b>${num(p)} mm/h</b> : ${sn ? `<b style="color:${ISO_COL.snowfall}">neige</b>` : `<b style="color:#6da7ec">pluie</b>`} à ${d.alt} m` : "pas de précipitations") +
     (di >= 0 && d.dayPr[di] != null ? ` · total du jour ${num(d.dayPr[di], 1)} mm` : "");
 }
@@ -3386,6 +3443,13 @@ const INFO = {
     choisie, en vert s'il pleut.</li></ul><p>Elles sont calculées à partir des températures et de l'humidité en altitude de chaque modèle
     (AROME, ARPEGE, ECMWF, ICON, GFS, UKMO) : iso 0 là où la température passe à 0 °C, limite pluie-neige là où la température humide
     passe à +1 °C. Précision d'environ 100 à 300 m. « Moyenne des modèles » montre la moyenne et, en zone claire, l'écart entre modèles.</p>`],
+  curves: ["Modèles des courbes", `<p>Choisissez les modèles à tracer sur les courbes de l'onglet Graphiques (récapitulatif : température
+    humide, humidité, vent ; humidité ; vent et précipitations).</p><ul><li><b>Aucun modèle choisi</b> (« Moyenne des modèles utilisés ») : la ligne
+    épaisse est la moyenne de tous les modèles utilisés (onglet Réglages).</li><li><b>Un ou plusieurs modèles choisis</b> : chacun est tracé en ligne
+    fine de sa couleur (moyenne de ses scénarios) ; on peut prendre n'importe quel modèle qui a répondu, même s'il n'est pas coché dans
+    Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
+    d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
+    calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
   local: ["Correction locale : nuages et relief", `<p>Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. Sur le terrain,
     deux effets changent la température près de la neige :</p><ul><li><b>La nuit</b> (et au lever ou au coucher du soleil), par <b>ciel clair</b> et
     <b>vent faible</b>, la neige perd sa chaleur vers le ciel et l'air près du sol se refroidit plus que dans la maille ; l'air froid descend et
@@ -3629,6 +3693,12 @@ document.getElementById("sim2On").addEventListener("change", e => { sim.two = e.
 document.getElementById("sim2RHon").addEventListener("change", e => {
   if(e.target.checked && !sim.rh2) sim.RH2 = Math.round(simAt(sim.alt2).rh);   // part de la valeur calculée
   sim.rh2 = e.target.checked; renderSimu(); });
+document.getElementById("curveChips").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-curve]"); if(!b) return;
+  const k = b.dataset.curve;
+  if(!k) curveSel.clear(); else curveSel.has(k) ? curveSel.delete(k) : curveSel.add(k);
+  saveJSON(STORE_CURVES, [...curveSel]);
+  if(results){ renderCurves(); renderRecap(); renderHum(); renderWind(); } });
 document.getElementById("localOn").addEventListener("change", e => {
   localOn = e.target.checked; saveJSON(STORE_LOCAL, localOn); canDayCache = null;
   if(models.length){ applyLocal(); analyse(); render(); showCalcStatus(); } else renderLocalPts(); });

@@ -277,6 +277,23 @@ l'application rejouées (23, 25, 27, 28/11 et 03/12), heure par heure, à 0–72
 - La **correction locale** (nuit claire) est désormais **désactivée par défaut** : sur les mesures du 3 au 7/12 elle éloignait les
   prévisions de la réalité ; elle reste disponible dans Réglages, à valider sur des nuits froides et claires.
 
+## Mesures SnowMaster de la veille (Superbagnères)
+
+Onglet **Réglages › Mesures SnowMaster de la veille**. Chaque matin, on recopie les 4 moyennes « Ø » du tableau « Détails
+quotidiens » de SnowMaster (Météo, jour d'hier) : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus. À partir de 6 h, tant que
+la veille n'est pas notée, un rappel s'affiche sous le bouton Calculer (bouton « Saisir »).
+
+- **Archive des prévisions** : à chaque « Calculer », l'application garde, pour chaque jour à venir, la température humide moyenne
+  prévue de 0 à 24 h dans chaque tranche (altitudes de comparaison 1450, 1700, 1900 et 2100 m), pour les modèles utilisés et pour
+  chaque modèle. Un jour garde la dernière prévision faite avant qu'il commence. 60 jours au plus.
+- **Tableau** des 14 derniers jours notés : mesuré / prévu, écart coloré (vert < 0,75 °C, orange < 1,5 °C, rouge au-delà),
+  effacement d'un jour (✕).
+- **Bilan** : écart moyen par tranche ; après 3 jours, classement des modèles d'après vos mesures ; après 7 jours, bouton
+  « Utiliser les 6 plus justes d'après vos mesures ».
+- **Export** en fichier pour tableur (séparateur « ; », virgule décimale) : mesures, prévisions, chaque modèle.
+- Tout est gardé dans l'appareil utilisé (pas de serveur) : noter les mesures sur l'appareil où l'on fait « Calculer ».
+  Les comparaisons commencent dès le premier jour noté qui a été prévu la veille.
+
 ## Correction locale : nébulosité et relief
 
 Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. La **correction locale** (onglet Réglages,

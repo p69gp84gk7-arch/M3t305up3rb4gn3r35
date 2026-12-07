@@ -135,7 +135,7 @@ l'altitude restent en haut. L'onglet ouvert est gardé dans le téléphone.
   « lendemain » quand elle s'arrête le lendemain).
 - **Modèles utilisés** : choix des modèles pris en compte dans tous les résultats. On peut choisir
   un seul modèle ou en cocher plusieurs : la page fait alors la moyenne, chaque modèle comptant
-  autant. Des choix tout prêts sont proposés : Ensembles (par défaut), Météo-France
+  autant. Des choix tout prêts sont proposés : Les plus justes à Superbagnères (par défaut), Ensembles, Météo-France
   (AROME HD, AROME, ARPEGE), Modèles fins, Tous, Aucun. Le choix est gardé dans le téléphone.
 - **Démarrages possibles** : les périodes d'au moins 3 h où la majorité des scénarios météo
   disent « production possible », avec l'heure de démarrage et la dernière heure favorable,
@@ -259,10 +259,28 @@ Toucher une heure affiche toutes les valeurs (air, humide, humidité, soleil, ve
 pluie-neige, canons prêts) et un **croisement** : ce qui empêche de produire (« trop doux » avec l'air qu'il faudrait pour
 cette humidité, « vent trop fort ») ou ce qui aide (« air sec »).
 
+## Justesse mesurée à Superbagnères (sondes SnowMaster)
+
+Les moyennes horaires de température humide des sondes SnowMaster (4 tranches : < 1600, 1600–1800, 1800–2000, ≥ 2000 m), relevées sur les
+courbes du 22/11 au 07/12/2026 (moyennes vérifiées à 0,1 °C près sur les tableaux SnowMaster), ont été comparées à 5 prévisions de
+l'application rejouées (23, 25, 27, 28/11 et 03/12), heure par heure, à 0–72 h.
+
+- Les nuits de production (❄ : 25, 26, 27, 30/11 et 01/12) sont bien les nuits froides mesurées.
+- Modèles les plus justes : ICON ensemble (écart absolu moyen 1,2 °C), ICON-EU (1,3), GFS ensemble (1,3), ICON (1,4), AROME (1,4),
+  AROME HD (1,4). Les plus éloignés, tous trop froids : ECMWF ensemble (2,1 ; −1,8 °C en moyenne), ECMWF (2,5 ; −2,3), ARPEGE, UKMO, JMA.
+- **Sélection par défaut « Les plus justes à Superbagnères »** (ces 6 modèles, au lieu des 6 ensembles) : à moins de 48 h, avec les chances
+  calculées par l'application, **fausses alertes 87 → 37 heures** (46 % → 27 % des heures annoncées), heures froides détectées identiques
+  (101 sur 131, 77 %). Le classement est stable : en choisissant les modèles sur les autres jours, ICON ensemble, GFS ensemble et ICON-EU
+  sont toujours en tête. Le tableau complet est dans Réglages › Modèles utilisés › Justesse mesurée.
+- Une correction fixe par altitude a été testée et **écartée** : l'écart dépend de la situation (faible par nuit froide, fort par temps
+  doux) et elle faisait rater la moitié des nuits froides.
+- La **correction locale** (nuit claire) est désormais **désactivée par défaut** : sur les mesures du 3 au 7/12 elle éloignait les
+  prévisions de la réalité ; elle reste disponible dans Réglages, à valider sur des nuits froides et claires.
+
 ## Correction locale : nébulosité et relief
 
 Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. La **correction locale** (onglet Réglages,
-cochée par défaut, mémorisée) rapproche les prévisions de ce qu'on mesure sur le terrain, à chaque point d'altitude et
+décochée par défaut depuis le bilan SnowMaster, mémorisée) rapproche les prévisions de ce qu'on mesure sur le terrain, à chaque point d'altitude et
 pour chaque scénario :
 
 - **Nuit claire** (et lever ou coucher du soleil) : par ciel clair et vent faible, la neige se refroidit en rayonnant vers

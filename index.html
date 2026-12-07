@@ -351,6 +351,10 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-start.no{border-color:#ec835a}.can-start.no .t{color:#ec835a}
 .can-start.maybe{border-color:#fab219}.can-start.maybe .t{color:#fab219}
 .can-start .d{color:var(--ink2);font-size:.9rem;margin-top:4px}
+.skill-box{margin-top:12px}.skill-box summary{cursor:pointer;font-weight:600}
+.skill-t{width:100%;border-collapse:collapse;font-size:.85rem;margin:6px 0}
+.skill-t td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left;white-space:normal}
+.skill-t td:nth-child(3),.skill-t td:nth-child(4){text-align:right;white-space:nowrap}
 .load-t{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}
 .load-t th:first-child,.load-t td:first-child{width:38%}
 .load-t td,.load-t th{white-space:normal;overflow-wrap:anywhere}
@@ -721,6 +725,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
         <div class="chips" id="chipsEns"></div>
         <div class="mgroup-t">Modèles déterministes : un seul scénario chacun (oui ou non)</div>
         <div class="chips" id="chipsDet"></div>
+        <details id="skillBox" class="skill-box"></details>
       </details>
     </section>
 
@@ -923,9 +928,21 @@ const STORE_KEY = "neigeSB.reglages";
 const STORE_MODELS = "neigeSB.modeles";
 const mkey = (kind, id) => kind + ":" + id;
 const ALL_KEYS = [...ENS_MODELS.map(m => mkey("ens", m.id)), ...DET_MODELS.map(m => mkey("det", m.id))];
-const DEFAULT_SEL = ENS_MODELS.map(m => mkey("ens", m.id));
+// Justesse mesurée à Superbagnères : température humide prévue (moyenne de chaque modèle) comparée aux moyennes horaires des sondes
+// SnowMaster (4 tranches d'altitude), du 22/11 au 07/12/2026, 5 prévisions rejouées, échéance 0 à 72 h. [clé, écart absolu moyen, écart moyen]
+const SKILL = {periode: "22/11 au 07/12/2026", rows: [
+  ["ens:icon_seamless_eps", 1.21, -0.22], ["det:icon_eu", 1.27, -0.29], ["ens:gfs_seamless", 1.29, 0.11], ["det:icon_global", 1.38, -0.66],
+  ["det:meteofrance_arome_france", 1.39, -0.83], ["det:gfs_global", 1.41, -0.74], ["det:meteofrance_arome_france_hd", 1.44, -0.73],
+  ["det:meteofrance_seamless", 1.47, -0.80], ["det:ecmwf_aifs025_single", 1.55, -0.51], ["det:dmi_harmonie_arome_europe", 1.61, -0.91],
+  ["ens:ukmo_global_ensemble_20km", 1.64, -0.80], ["det:gem_global", 1.65, 0.11], ["ens:gem_global", 1.71, -0.84], ["det:cma_grapes_global", 1.75, -0.68],
+  ["det:knmi_harmonie_arome_europe", 1.89, -1.53], ["ens:ecmwf_aifs025", 1.92, -1.59], ["det:meteofrance_arpege_europe", 2.00, -1.14],
+  ["det:ukmo_global_deterministic_10km", 2.03, -1.62], ["ens:ecmwf_ifs025", 2.06, -1.75], ["det:ecmwf_ifs025", 2.50, -2.25], ["det:jma_gsm", 2.57, -2.38]]};
+// Les 6 plus justes : à moins de 48 h, fausses alertes divisées par deux (44 % → 23 %) pour la même détection des nuits froides (79 % → 77 %)
+const BEST_SEL = ["ens:icon_seamless_eps", "det:icon_eu", "ens:gfs_seamless", "det:icon_global", "det:meteofrance_arome_france", "det:meteofrance_arome_france_hd"];
+const DEFAULT_SEL = BEST_SEL;
 const PRESETS = [
-  {label:"Ensembles (par défaut)", keys: DEFAULT_SEL},
+  {label:"Les plus justes à Superbagnères (par défaut)", keys: BEST_SEL},
+  {label:"Ensembles", keys: ENS_MODELS.map(m => mkey("ens", m.id))},
   {label:"Météo-France", keys: ["meteofrance_arome_france_hd", "meteofrance_arome_france", "meteofrance_arpege_europe"].map(id => mkey("det", id))},
   {label:"Modèles fins", keys: DET_MODELS.filter(d => d.fine).map(d => mkey("det", d.id))},
   {label:"Tous", keys: ALL_KEYS},
@@ -2522,7 +2539,8 @@ function sunDelta(k, s, W){
 // - le jour, une pente face au soleil se réchauffe et une pente à l'ombre (ou cachée par les montagnes) reste plus froide.
 // Coefficients estimés, à comparer avec des relevés sur place.
 const STORE_LOCAL = "neigeSB.correctionLocale";
-let localOn = loadJSON(STORE_LOCAL) !== false;   // activée par défaut
+// désactivée par défaut : sur les mesures SnowMaster du 3 au 7/12, elle éloignait les prévisions de la réalité ; à valider sur des nuits froides
+let localOn = loadJSON(STORE_LOCAL) === true;
 const RAD_MAX = 1.5;           // °C : refroidissement en plus par ciel clair, vent nul, pente « moyenne »
 const LOCAL_MIN = -4, LOCAL_MAX = 3;
 function skyClear(r){   // 1 = ciel clair, 0 = couvert (nuages bas comptés en entier, moyens à 70 %, hauts à 30 %)
@@ -3481,6 +3499,14 @@ function renderModelPicker(){
   };
   document.getElementById("chipsEns").innerHTML = ENS_MODELS.map(m => chip("ens", m)).join("");
   document.getElementById("chipsDet").innerHTML = DET_MODELS.map(m => chip("det", m)).join("");
+  const lab = k => { const [kind, id] = k.split(":"), m = (kind === "ens" ? ENS_MODELS : DET_MODELS).find(x => x.id === id); return m ? m.label + (kind === "ens" ? " (ens.)" : "") : k; };
+  document.getElementById("skillBox").innerHTML = `<summary>Justesse mesurée à Superbagnères (${SKILL.periode})</summary>
+    <p class="small muted">Température humide prévue par chaque modèle (0 à 72 h à l'avance), comparée aux sondes SnowMaster des 4 tranches d'altitude.
+    Écart moyen négatif = le modèle prévoit trop froid. ★ = sélection « Les plus justes ».</p><table class="skill-t"><tbody>` +
+    SKILL.rows.map(([k, mae, b], i) => `<tr><td>${i + 1}.</td><td>${BEST_SEL.includes(k) ? "★ " : ""}${esc(lab(k))}</td><td>${num(mae, 1)}\u00a0°C</td>` +
+      `<td style="color:${b < -1 ? "#6da7ec" : b > 1 ? "#ec835a" : "var(--ink2)"}">${b > 0 ? "+" : ""}${num(b, 1)}</td></tr>`).join("") +
+    `</tbody></table><p class="small muted">Avec les 6 plus justes, à moins de 48 h : fausses alertes divisées par deux (44 % → 23 %), même détection des
+    nuits froides (79 % → 77 %), écart moyen 1,5 → 1,1 °C. À refaire avec les mesures des prochaines semaines.</p>`;
 }
 function renderBasis(){
   const list = usedModels();
@@ -3534,7 +3560,10 @@ const INFO = {
   modeles: ["Modèles utilisés", `<p><b>Ensembles</b> : chaque centre météo calcule 18 à 51 prévisions un peu différentes
     (« scénarios »). La part des scénarios qui disent oui donne un vrai pourcentage de chances.</p><p><b>Déterministes</b> : un seul
     scénario (oui ou non), souvent plus précis à court terme, surtout AROME HD.</p><p>Si vous cochez plusieurs modèles, la page fait la
-    moyenne : chaque modèle compte autant. Touchez le « i » d'un modèle pour savoir d'où il vient et jusqu'où il va.</p>`],
+    moyenne : chaque modèle compte autant. Touchez le « i » d'un modèle pour savoir d'où il vient et jusqu'où il va.</p>
+    <p><b>Par défaut : « Les plus justes à Superbagnères »</b> (ICON ensemble, ICON-EU, GFS ensemble, ICON, AROME, AROME HD). Comparés aux sondes
+    SnowMaster du 22/11 au 07/12/2026, ce sont les modèles qui se sont le moins trompés ; ECMWF, ARPEGE et UKMO prévoyaient trop froid. Le
+    tableau « Justesse mesurée » donne le classement complet.</p>`],
   jours: ["Jour par jour", `<p>Une carte par jour, pour 3 altitudes. Sur le petit schéma de la pente, chaque point est coloré
     selon les chances.</p><ul><li><b>Le %</b> : chances d'avoir au moins 4 h de production dans la journée.</li><li><b>21 h → 8 h</b> :
     heures théoriques de démarrage et d'arrêt (dernière heure favorable), quand au moins la moitié des scénarios disent oui pendant 3 h

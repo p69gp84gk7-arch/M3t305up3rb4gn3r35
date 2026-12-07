@@ -51,6 +51,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .alts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .alts button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:3px 1px;line-height:1.1}
 .alts button b{display:block;font-size:.95rem}
+.alts button b.cls{white-space:nowrap;font-size:.9rem;letter-spacing:-.02em}
+@media (max-width:400px){ .alts button b.cls{font-size:.8rem} }
+@media (max-width:340px){ .alts button b.cls{font-size:.72rem;letter-spacing:-.04em} }
 .alts button small{display:block;color:var(--muted);font-size:.62rem;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){ .alts button b{font-size:.84rem} .alts{gap:3px} }
 .alts button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -836,19 +839,17 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 const DOMAINS = {
   sb: {
     id:"sb", name:"Superbagnères", a:"à Superbagnères",
-    // short : nom court affiché sur les boutons d'altitude.
-    // Points placés sur le vrai terrain (relief Copernicus 90 m) à la position de canons de la bonne altitude :
-    // 1450 = canon n° 3, 1800 = canon n° 120 (plateau), 1900 = n° 203, 2000 = n° 211, 2100 = n° 217 ; 2200 = crête au-dessus du n° 219.
-    // (les anciens points tombaient sur le relief entre 1460 et 1820 m seulement)
+    // Mêmes altitudes que SnowMaster : 4 tranches (cls = libellé de la tranche). Chaque tranche est représentée par l'altitude médiane
+    // des canons qui s'y trouvent (46, 126, 20 et 11 canons), et le point de prévision est placé sur un canon de cette altitude
+    // (relief Copernicus 90 m) : < 1600 → 1530 m (canon n° 151), 1600–1800 → 1710 m (n° 142, plateau), 1800–2000 → 1880 m (n° 92),
+    // ≥ 2000 → 2070 m (n° 215). short : nom court affiché sur les boutons.
     alts: [
-      {alt:1450, lat:42.7702, lon:0.5642, name:"bas de station", short:"bas", t:[14,352,"32047BEGHHIHGGJLNNNMKJGIJKIFEC987522",-23,0.93]},
-      {alt:1800, lat:42.7686, lon:0.5776, name:"plateau", short:"plateau", t:[5,297,"000011112212224456688887797420011000",75,0.99]},
-      {alt:1900, lat:42.7591, lon:0.5489, name:"booster", short:"booster", t:[15,29,"40000000259CHJKNPPQRRQQSRTRQMMLIJHD8",-50,0.9]},
-      {alt:2000, lat:42.7585, lon:0.5452, name:"", short:"", t:[22,80,"5000000011111388DGKMRUVTVWUSQLKHGD98",-26,0.91]},
-      {alt:2100, lat:42.7619, lon:0.5422, name:"haut de station", short:"haut", t:[22,90,"C85432001100122458EGLPPRPPQRSTVWURNH",-11,0.91]},
-      {alt:2200, lat:42.7630, lon:0.5405, name:"", short:"", t:[23,116,"0000000000000224556CEE9567A986543222",92,0.99]}
+      {alt:1530, cls:"< 1600", lat:42.7752, lon:0.5785, name:"bas de station", short:"bas", t:[22,325,"20013333358BEGIJJKMNKHCACB7655322122",41,0.96]},
+      {alt:1710, cls:"1600–1800", lat:42.7710, lon:0.5780, name:"plateau", short:"plateau", t:[24,7,"000021212222259EHKMMLJGE997421111011",68,0.97]},
+      {alt:1880, cls:"1800–2000", lat:42.7599, lon:0.5489, name:"booster", short:"booster", t:[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD",-54,0.9]},
+      {alt:2070, cls:"≥ 2000", lat:42.7606, lon:0.5429, name:"haut de station", short:"haut", t:[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8",-25,0.91]}
     ],
-    ref:1800, diag:[2000, 1800, 1450],
+    ref:1710, simRef:1800, diag:[2070, 1710, 1530],   // simRef : altitude de référence par défaut du simulateur
     simAlts: [{alt:2100, name:"haut de station"}, {alt:1800, name:"plateau"}, {alt:1450, name:"bas de station"}, {alt:650, name:"vallée (Luchon)"}],
     inv: [
       {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"}, {lat:42.7780, lon:0.5850, name:"bas de pente"},
@@ -856,7 +857,7 @@ const DOMAINS = {
     ],
     sun:[42.7676, 0.5640], canons:true, canonsMin:25,   // 25 enneigeurs minimum pour démarrer
     // tranches d'altitude des sondes SnowMaster (moyennes « Ø » du tableau « Détails quotidiens ») ; alt = altitude de comparaison
-    obs:[{id:"<1600", lab:"< 1600 m", alt:1450}, {id:"1600-1800", lab:"1600–1800 m", alt:1700}, {id:"1800-2000", lab:"1800–2000 m", alt:1900}, {id:">=2000", lab:"≥ 2000 m", alt:2100}],
+    obs:[{id:"<1600", lab:"< 1600 m", alt:1530}, {id:"1600-1800", lab:"1600–1800 m", alt:1710}, {id:"1800-2000", lab:"1800–2000 m", alt:1880}, {id:">=2000", lab:"≥ 2000 m", alt:2070}],
     // Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001) ; adresses vérifiées le 22/11/2026
     mf:{t:"Montagne Superbagnères 1800 m", u:"https://meteofrance.com/meteo-montagne/superbagneres-1800m/314701"},
     mc:{pt:"lon=0.577&lat=42.768&ville=Luchon-Superbagneres", page:"40001/luchon_superbagneres"},
@@ -919,6 +920,7 @@ function domKey(k){ return DOM.id === "sb" ? k : k + "." + DOM.id; }
 
 /* ---------- Configuration ---------- */
 const ALTS = DOM.alts;
+function altLab(a){ return a.cls ? a.cls + "\u00a0m" : a.alt + "\u00a0m"; }   // « 1600–1800 m » ou « 1800 m »
 const ENS_API = "https://ensemble-api.open-meteo.com/v1/ensemble";
 const DET_API = "https://api.open-meteo.com/v1/forecast";
 const VARS = "temperature_2m,relative_humidity_2m,wind_speed_10m";
@@ -1659,7 +1661,7 @@ function renderCalendar(){
       .map(g => `<i class="${g.cls}" style="left:${g.h0 / 24 * 100}%;width:${(g.h1 - g.h0) / 24 * 100}%;background:${g.col}"></i>`).join("")}</span>`).join("");
     const n = calHours(results[selAlt], d), c = dayConfAll(di), l = c && confLevel(c.agree, c.spread);
     cells.push(`<button type="button" class="cc${we}${d.key === todayKey ? " today" : ""}${di === calSel ? " sel" : ""}" data-d="${di}"
-      aria-label="${longDay(d.key)} : ${n} heures à ${ALTS[selAlt].alt} m" aria-pressed="${di === calSel}">
+      aria-label="${longDay(d.key)} : ${n} heures à ${altLab(ALTS[selAlt])}" aria-pressed="${di === calSel}">
       <span class="num">${num}</span>${l ? `<span class="dot" style="background:${l.col}"></span>` : ""}
       <span class="mini">${mini}</span><span class="h">${n ? n + "\u00a0h" : "·"}</span>${results[selAlt].dayRH[di] != null ? `<span class="rh">💧${rhTxt(results[selAlt].dayRH[di])}</span>` : ""}</button>`);
   }
@@ -1678,7 +1680,7 @@ function renderCalendar(){
     scénarios disent oui), du ${dayLabel(first, true)} au ${dayLabel(last, true)}. Bleu vif : les ${nFirst} premiers jours, plus sûrs ; bleu sombre : la suite, à prendre comme une tendance.`;
   tot.innerHTML = CAL_ORDER.map(ai => {
     const x = sums[ai], a = ALTS[ai];
-    return `<div class="ct-row${ai === selAlt ? " sel" : ""}"><span class="n"><b>${a.alt} m</b><small>${a.name || "&nbsp;"}</small></span>
+    return `<div class="ct-row${ai === selAlt ? " sel" : ""}"><span class="n"><b>${altLab(a)}</b><small>${a.name || "&nbsp;"}</small></span>
       <span class="ct-bar" role="img" aria-label="${x.all} heures"><i style="width:${x.first / max * 100}%;background:var(--s3)"></i><i style="width:${(x.all - x.first) / max * 100}%;background:var(--s1)"></i></span>
       <span class="h">${x.all}\u00a0h</span></div>`;
   }).join("");
@@ -1692,9 +1694,9 @@ function renderCalDetail(){
     const R = results[ai], n = calHours(R, d);
     const segs = calSegments(R, d).map(g => `<i class="${g.cls}" style="left:${g.h0 / 24 * 100}%;width:${(g.h1 - g.h0) / 24 * 100}%${g.col ? ";background:" + g.col : ""}"></i>`).join("");
     const now = di === 0 ? `<b class="now" style="left:calc(${nowH / 24 * 100}% - 1px)"></b>` : "";
-    return `<div class="cal-r${ai === selAlt ? " sel" : ""}" data-d="${di}" data-a="${ai}"><span class="a">${ALTS[ai].alt}</span><span class="t">${segs}${now}</span><span class="h">${n ? n + "\u00a0h" : `<span class="muted">—</span>`}<small title="humidité moyenne">💧${rhTxt(R.dayRH[di])}</small></span></div>`;
+    return `<div class="cal-r${ai === selAlt ? " sel" : ""}" data-d="${di}" data-a="${ai}"><span class="a">${ALTS[ai].cls || ALTS[ai].alt}</span><span class="t">${segs}${now}</span><span class="h">${n ? n + "\u00a0h" : `<span class="muted">—</span>`}<small title="humidité moyenne">💧${rhTxt(R.dayRH[di])}</small></span></div>`;
   }).join("");
-  document.getElementById("calDays").innerHTML = `<div class="cal-day"><div class="cal-h"><span class="d">${cap(longDay(d.key))}${d.key === todayKey ? ` <small>aujourd'hui</small>` : d.key === tomorrowKey ? ` <small>demain</small>` : ""}${di >= FIRST_DAYS ? ` <small>(moins sûr)</small>` : ""}<small style="display:block;color:#5fd3c0;font-weight:500">humidité moyenne à ${ALTS[selAlt].alt} m : ${rhTxt(results[selAlt].dayRH[di])} ${rhTag(results[selAlt].dayRH[di])}</small></span>
+  document.getElementById("calDays").innerHTML = `<div class="cal-day"><div class="cal-h"><span class="d">${cap(longDay(d.key))}${d.key === todayKey ? ` <small>aujourd'hui</small>` : d.key === tomorrowKey ? ` <small>demain</small>` : ""}${di >= FIRST_DAYS ? ` <small>(moins sûr)</small>` : ""}<small style="display:block;color:#5fd3c0;font-weight:500">humidité moyenne à ${altLab(ALTS[selAlt])} : ${rhTxt(results[selAlt].dayRH[di])} ${rhTag(results[selAlt].dayRH[di])}</small></span>
     <span class="c">${l ? `<span style="color:${l.col}">${l.ico} ${l.short}</span>` : ""}</span></div>${scale}${rows}<div class="cal-info" id="calInfo${di}"></div></div>`;
 }
 function showCalInfo(di, ai){
@@ -1702,22 +1704,22 @@ function showCalInfo(di, ai){
   const on = d.idx.filter(i => R.pct[i] != null && R.pct[i] >= CAL_ON);
   const el = document.getElementById("calInfo" + di);
   document.querySelectorAll(".cal-info").forEach(x => { if(x !== el) x.textContent = ""; });
-  if(!on.length){ el.innerHTML = `<b>${A.alt} m</b> : pas d'allumage prévu ce jour-là · humidité moyenne ${rhTxt(R.dayRH[di])}.`; return; }
+  if(!on.length){ el.innerHTML = `<b>${altLab(A)}</b> : pas d'allumage prévu ce jour-là · humidité moyenne ${rhTxt(R.dayRH[di])}.`; return; }
   const ranges = hourRanges(on.map(i => hourOf(axis[i])));
   const pk = Math.max(...on.map(i => R.pct[i])), tw = Math.min(...on.map(i => R.Tw[i]).filter(x => x != null));
-  el.innerHTML = `<b>${A.alt} m</b> : ${on.length}\u00a0h (${ranges}) · chances jusqu'à ${pctTxt(pk)} · température humide la plus basse ${temp(tw)} · humidité moyenne pendant la production ${rhTxt(mean(on.map(i => R.RH[i])))}`;
+  el.innerHTML = `<b>${altLab(A)}</b> : ${on.length}\u00a0h (${ranges}) · chances jusqu'à ${pctTxt(pk)} · température humide la plus basse ${temp(tw)} · humidité moyenne pendant la production ${rhTxt(mean(on.map(i => R.RH[i])))}`;
 }
 
 /* ---------- Affichage ---------- */
 function renderAlts(){
   const box = document.getElementById("alts");
   box.style.gridTemplateColumns = `repeat(${ALTS.length}, minmax(0, 1fr))`;   // une seule ligne de boutons
-  box.innerHTML = ALTS.map((a, i) => `<button type="button" data-alt="${i}" aria-pressed="${i === selAlt}" title="${a.alt} m${a.name ? " · " + a.name : ""}"` +
-    ` aria-label="${a.alt} mètres${a.name ? ", " + a.name : ""}"><b>${a.alt}</b><small>${a.short || "m"}</small></button>`).join("");
+  box.innerHTML = ALTS.map((a, i) => `<button type="button" data-alt="${i}" aria-pressed="${i === selAlt}" title="${altLab(a)}${a.cls ? " (calcul à " + a.alt + " m)" : ""}${a.name ? " · " + a.name : ""}"` +
+    ` aria-label="${a.cls ? "tranche " + a.cls + " mètres" : a.alt + " mètres"}${a.name ? ", " + a.name : ""}"><b${a.cls ? ' class="cls"' : ""}>${a.cls || a.alt}</b><small>${a.cls ? a.alt + " m" : a.short || "m"}</small></button>`).join("");
 }
 function render(){
   renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts(); renderLoad(); renderObs();
-  document.querySelectorAll(".altName").forEach(el => el.textContent = ALTS[selAlt].alt + " m");
+  document.querySelectorAll(".altName").forEach(el => el.textContent = altLab(ALTS[selAlt]));
   document.querySelectorAll(".thrTw").forEach(el => el.textContent = temp(settings.tw).replace("+",""));
   document.querySelectorAll(".thrWind").forEach(el => el.textContent = num(settings.wind, 0) + " km/h");
   if(!results) return;
@@ -1758,7 +1760,7 @@ function renderSimple(){
   if(!usedModels().length){ now.innerHTML = `<div class="det">${NO_MODEL_TXT}</div>`; next.innerHTML = ""; list.innerHTML = ""; return; }
   // maintenant : la majorité des scénarios dit-elle oui pour l'heure en cours ?
   const p0 = R.pct[0], yes = p0 != null && p0 >= 0.5;
-  now.innerHTML = `<div class="lab">Production possible maintenant à ${ALTS[selAlt].alt} m ?</div>
+  now.innerHTML = `<div class="lab">Production possible maintenant à ${altLab(ALTS[selAlt])} ?</div>
     <div class="big ${p0 == null ? "" : yes ? "ans-oui" : "ans-non"}">${p0 == null ? "—" : yes ? "OUI" : "NON"}</div>
     <div class="det">Température humide ${temp(R.Tw[0])} · vent ${num(R.W[0], 0)}\u00a0km/h · humidité ${rhTxt(R.RH[0])} · ${pctTxt(p0)} de chances</div>`;
   // prochain démarrage
@@ -1829,7 +1831,7 @@ function renderDays(){
       const segs = daySegments(R, d);
       const t = segs.length ? segs.slice(0, 2).join("") + (segs.length > 2 ? ` <small>+${segs.length - 2}</small>` : "")
                             : `<small>pas de démarrage</small>`;
-      rows.push(`<li><span class="a">${DIAG_ALTS[k]}\u00a0m${R.dayRH[di] != null ? `<small title="humidité moyenne du jour">💧${rhTxt(R.dayRH[di])}</small>` : ""}</span><span class="p" style="background:${b ? b.c : "transparent"};color:${b ? b.ink : "var(--muted)"}">${pctTxt(p)}</span><span class="t">${t}</span></li>`);
+      rows.push(`<li><span class="a">${altLab(ALTS[idxs[k]] || {alt: DIAG_ALTS[k]})}${R.dayRH[di] != null ? `<small title="humidité moyenne du jour">💧${rhTxt(R.dayRH[di])}</small>` : ""}</span><span class="p" style="background:${b ? b.c : "transparent"};color:${b ? b.ink : "var(--muted)"}">${pctTxt(p)}</span><span class="t">${t}</span></li>`);
     });
     const label = cap(dayLabel(d.key)) + (d.key === todayKey || d.key === tomorrowKey ? ` <small>${dayLabel(d.key, true)}</small>` : "");
     const cs = idxs.map(ai => results[ai].dayConf[di]).filter(Boolean);
@@ -1982,7 +1984,7 @@ function cellPct(p, extra, cls){
 function dayHead(){ return days.map(d => `<th>${dayLabel(d.key, true)}${d.key === todayKey ? "<br><small>(reste)</small>" : ""}</th>`).join(""); }
 function renderHumTable(){
   const rows = ALTS.map((a, ai) => ({a, ai})).reverse().map(({a, ai}) =>
-    `<tr><th>${a.alt} m</th>${results[ai].dayRH.map(v => { if(v == null) return `<td class="c" style="color:var(--muted)">—</td>`;
+    `<tr><th>${altLab(a)}</th>${results[ai].dayRH.map(v => { if(v == null) return `<td class="c" style="color:var(--muted)">—</td>`;
       const b = rhBin(v); return `<td class="c${ai === selAlt ? " sel-alt" : ""}" style="background:${b.c};color:${b.ink}">${rhTxt(v)}</td>`; }).join("")}</tr>`).join("");
   document.getElementById("tblHum").innerHTML = `<table><thead><tr><th></th>${dayHead()}</tr></thead><tbody>${rows}</tbody></table>`;
   document.getElementById("humTblLegend").innerHTML = RH_BINS.map((b, k) =>
@@ -1990,7 +1992,7 @@ function renderHumTable(){
 }
 function renderAltTable(){
   const rows = ALTS.map((a, ai) => ({a, ai})).reverse().map(({a, ai}) =>
-    `<tr><th>${a.alt} m</th>${results[ai].dayPct.map(p => cellPct(p, "", "c" + (ai === selAlt ? " sel-alt" : ""))).join("")}</tr>`).join("");
+    `<tr><th>${altLab(a)}</th>${results[ai].dayPct.map(p => cellPct(p, "", "c" + (ai === selAlt ? " sel-alt" : ""))).join("")}</tr>`).join("");
   document.getElementById("tblAlts").innerHTML = `<table><thead><tr><th></th>${dayHead()}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 /* Modèles à afficher dans le tableau (n'affecte pas le calcul) */
@@ -2196,7 +2198,7 @@ function showSpag(i){
 }
 
 /* ---------- Simulateur de température humide ---------- */
-const STORE_SIMU = domKey("neigeSB.simulateur"), SIM_REF = DOM.ref;
+const STORE_SIMU = domKey("neigeSB.simulateur"), SIM_REF = DOM.ref, SIM_DEF = DOM.simRef || DOM.ref;   // SIM_REF : point de prévision de référence ; SIM_DEF : référence par défaut du simulateur
 const SIM_ALTS = DOM.simAlts;   // du haut vers le bas, la vallée en dernier
 const SIM_VALLEY = SIM_ALTS[SIM_ALTS.length - 1].alt, SIM_TOP = SIM_ALTS[0].alt;
 // Gradient automatique (°C / 100 m) selon la température et l'hygrométrie :
@@ -2209,7 +2211,7 @@ function moistLapse(T, P){
 }
 function autoGradient(T, RH, P){ const w = Math.min(Math.max(RH, 0), 100) / 100; return (1 - w) * G_DRY + w * moistLapse(T, P); }
 // src : "auto" = calculé selon température et hygrométrie ; "prevu" = repris des prévisions (peut être une inversion)
-const sim = {T:0, RH:60, G:-0.65, src:"auto", Gfc:null, mode:"eau", ref:SIM_REF,
+const sim = {T:0, RH:60, G:-0.65, src:"auto", Gfc:null, mode:"eau", ref:SIM_DEF,
   two:false, alt2:SIM_ALTS[2].alt, T2:0, RH2:85, rh2:false};   // 2e mesure (inversion) : air (et hygrométrie si mesurée) à une autre altitude   // ref : altitude où l'air et l'hygrométrie sont réglés   // mode : "eau" = même quantité d'eau dans l'air, "rh" = même hygrométrie partout
 (function(){ const v = loadJSON(STORE_SIMU); if(v && typeof v === "object"){
   if(isFinite(v.T)) sim.T = +v.T; if(isFinite(v.RH)) sim.RH = +v.RH; if(v.src === "prevu" && isFinite(v.Gfc)){ sim.src = "prevu"; sim.Gfc = +v.Gfc; } if(v.mode === "rh" || v.mode === "eau") sim.mode = v.mode;
@@ -2972,7 +2974,7 @@ function renderSimu(){
       : `<span class="small ink2">calculée automatiquement selon la température et l'hygrométrie (air humide : environ −0,5 à −0,8 ; air sec : jusqu'à −0,98).</span>`);
   document.getElementById("simMode").innerHTML = [["eau", "Même quantité d'eau dans l'air (conseillé)"], ["rh", "Même hygrométrie partout"]]
     .map(([k, t]) => `<button type="button" data-simm="${k}" aria-pressed="${sim.mode === k}">${t}</button>`).join("");
-  const d = sim.G * (SIM_VALLEY - SIM_REF) / 100, rf = sim.ref + "\u00a0m", lowSt = SIM_ALTS[2].alt;
+  const d = sim.G * (SIM_VALLEY - sim.ref) / 100, rf = sim.ref + "\u00a0m", lowSt = SIM_ALTS[2].alt;
   const cmp = SIM_ALTS.filter(a => a.alt !== sim.ref && (a.alt === SIM_VALLEY || a.alt === SIM_TOP || (sim.ref === SIM_TOP && a.alt === lowSt) || (sim.ref === SIM_VALLEY && a.alt === lowSt)))
     .map(a => { const x = sim.G * (a.alt - sim.ref) / 100; return `${num(Math.abs(x))}\u00a0°C de ${x > 0 ? "plus" : "moins"} à ${a.alt}\u00a0m`; });
   document.getElementById("simExplain").innerHTML = two
@@ -2983,7 +2985,7 @@ function renderSimu(){
     : sim.G < -0.05
     ? `Par rapport à ${rf} : il fait ${cmp.join(" et ")}.` +
       (sim.src === "auto" ? ` En cas d'inversion (air froid bloqué dans la vallée, par temps calme en hiver), la vallée peut au contraire être plus froide : utilisez alors les prévisions actuelles.` : "")
-    : sim.G > 0.05 ? `<b>Inversion de température</b> : il fait plus froid en bas qu'en haut (${num(Math.abs(d))}\u00a0°C de moins à ${SIM_VALLEY}\u00a0m qu'à ${SIM_REF}\u00a0m). Cela arrive en hiver par temps calme et anticyclonique, quand l'air froid s'accumule dans la vallée.`
+    : sim.G > 0.05 ? `<b>Inversion de température</b> : il fait plus froid en bas qu'en haut (${num(Math.abs(d))}\u00a0°C de moins à ${SIM_VALLEY}\u00a0m qu'à ${sim.ref}\u00a0m). Cela arrive en hiver par temps calme et anticyclonique, quand l'air froid s'accumule dans la vallée.`
     : `Température identique à toutes les altitudes (isotherme).`;
   const fc = simForecast();
   const b = document.getElementById("simFromFc"); b.disabled = !fc;
@@ -3286,7 +3288,7 @@ function renderIso(){
       v[h] = mean(x); lo[h] = Math.min(...x); hi[h] = Math.max(...x); }
     return {v, lo, hi}; };
   const iso = agg("a"), snow = agg("s"), pr = agg("p");
-  const alt = ALTS[selAlt].alt, refs = [{alt:1450, lab:"bas 1450"}, {alt:2200, lab:"haut 2200"}];
+  const alt = ALTS[selAlt].alt, refs = [{alt:ALTS[0].alt, lab:"bas " + ALTS[0].alt}, {alt:ALTS[ALTS.length - 1].alt, lab:"haut " + ALTS[ALTS.length - 1].alt}];
   if(!refs.some(r => r.alt === alt)) refs.push({alt, lab:alt + " m", sel:true}); else refs.find(r => r.alt === alt).sel = true;
   // échelle verticale en mètres
   let vmin = Infinity, vmax = -Infinity;
@@ -3681,9 +3683,11 @@ const MODEL_INFO = {
   "det:jma_gsm": "Service météo japonais. Maille large (55 km) : le relief est très lissé, peu adapté à la montagne."
 };
 const INFO = {
-  alt: ["Altitude", `<p>Les ${ALTS.length} points du domaine (${DOM.name}) : ${ALTS.map(a => a.alt + " m" + (a.name ? " " + a.name : "")).join(", ")}. Pour chaque point, les prévisions sont
+  alt: ["Altitude", `<p>${ALTS[0].cls ? `Les ${ALTS.length} tranches d'altitude de SnowMaster (${DOM.name}). Chaque tranche est calculée à l'altitude médiane de ses canons :
+    ${ALTS.map(a => a.cls + " m → " + a.alt + " m" + (a.name ? " (" + a.name + ")" : "")).join(", ")}. Ainsi les résultats se comparent directement aux sondes SnowMaster.`
+    : `Les ${ALTS.length} points du domaine (${DOM.name}) : ${ALTS.map(a => a.alt + " m" + (a.name ? " " + a.name : "")).join(", ")}.`} Pour chaque point, les prévisions sont
     corrigées à l'altitude exacte : en général, plus on monte, plus il fait froid.</p><p>Le bouton choisi commande les blocs marqués
-    « — ${REF_ALT} m » (par exemple). Il est gardé dans le téléphone.</p>`],
+    « — ${altLab(ALTS[REF_IDX])} » (par exemple). Il est gardé dans le téléphone.</p>`],
   seuils: ["Réglages des seuils", `<p>La production est jugée possible quand, à la même heure :</p><ul><li>la température humide est
     au plus au seuil (−2,5 °C par défaut) ;</li><li>le vent à 10 m est au plus au seuil (15 km/h par défaut).</li></ul>
     <p>Adaptez-les à vos enneigeurs : un seuil plus froid (−3 °C) donne moins d'heures, mais de la neige de meilleure qualité.</p>`],
@@ -4065,7 +4069,7 @@ document.getElementById("tab-simu").addEventListener("click", ev => {
     // prévisions à la référence + fond de vallée en 2e mesure
     const fc = simForecast(), fv = simForecast(SIM_VALLEY);
     if(fc && fv){ sim.T = fc.T; sim.RH = fc.RH; sim.src = fc.G != null ? "prevu" : "auto"; if(fc.G != null) sim.Gfc = fc.G;
-      if(sim.ref === SIM_VALLEY) sim.ref = SIM_REF;
+      if(sim.ref === SIM_VALLEY) sim.ref = SIM_DEF;
       sim.two = true; sim.alt2 = SIM_VALLEY; sim.T2 = fv.T; sim.RH2 = Math.round(fv.RH); sim.rh2 = true; renderSimu(); } }
   else if(ev.target.closest("button[data-sim2alt]")){ sim.alt2 = +ev.target.closest("button[data-sim2alt]").dataset.sim2alt; renderSimu(); }
   else if(ev.target.closest("[data-simref]")){
@@ -4115,7 +4119,8 @@ const FLAG_DOMAIN = "neigeSB.calculApresDomaine";
   document.title = DOM.id === "sb" ? "Neige SB" : "Neige SB – " + DOM.name;
   const md = document.querySelector('meta[name="description"]'); if(md) md.content = "Quand démarrer la production de neige " + DOM.a + ", selon l'altitude.";
   const d = DIAG_ALTS.slice().sort((a, b) => a - b);
-  document.querySelectorAll(".diagAlts").forEach(el => el.textContent = d.slice(0, -1).join(", ") + " et " + d[d.length - 1] + " m");
+  const dl = d.map(v => { const a = ALTS.find(x => x.alt === v); return a && a.cls ? a.cls : String(v); });
+  document.querySelectorAll(".diagAlts").forEach(el => el.textContent = dl.slice(0, -1).join(", ") + " et " + dl[dl.length - 1] + " m");
   const ctl = document.getElementById("domCtl");
   ctl.style.gridTemplateColumns = `repeat(${Object.keys(DOMAINS).length}, minmax(0, 1fr))`;
   ctl.innerHTML = Object.values(DOMAINS).map(x => `<button type="button" data-dom="${x.id}" aria-pressed="${x.id === DOM.id}">${x.name.replace(/-/g, "\u2011")}</button>`).join("");

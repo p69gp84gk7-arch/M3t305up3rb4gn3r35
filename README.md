@@ -75,8 +75,8 @@ inversions, soleil), avec leurs propres points :
 
 | | Superbagnères | Le Mourtis | Bourg-d'Oueil |
 |---|---|---|---|
-| Altitudes | 1450, 1800, 1900, 2000, 2100, 2200 m | 1380 (bas), 1500, 1600 (milieu), 1700, 1800 m (haut) | 1350 (bas), 1400, 1450 (milieu), 1500, 1600 m (haut) |
-| Référence (contrôle des modèles, iso 0, simulateur, canons) | 1800 m (plateau) | 1600 m (milieu) | 1450 m (milieu) |
+| Altitudes | les 4 tranches de SnowMaster : < 1600, 1600–1800, 1800–2000, ≥ 2000 m (calculées à 1530, 1710, 1880, 2070 m) | 1380 (bas), 1500, 1600 (milieu), 1700, 1800 m (haut) | 1350 (bas), 1400, 1450 (milieu), 1500, 1600 m (haut) |
+| Référence (contrôle des modèles, iso 0, canons) | 1710 m (tranche 1600–1800, plateau) ; simulateur : 1800 m par défaut | 1600 m (milieu) | 1450 m (milieu) |
 | Simulateur | 650 (vallée de Luchon), 1450, 1800, 2100 m | 520 (vallée de Saint-Béat), 1380, 1600, 1800 m | 650 (vallée de Luchon), 1350, 1450, 1600 m |
 | Inversions (AROME HD) | vallée de Luchon → haut de station | vallée de Saint-Béat → haut de station | vallée de Luchon → vallée d'Oueil → village et station |
 | Plan des canons | oui (203 canons) | non : fichier des canons à fournir | non |
@@ -276,6 +276,15 @@ l'application rejouées (23, 25, 27, 28/11 et 03/12), heure par heure, à 0–72
   doux) et elle faisait rater la moitié des nuits froides.
 - La **correction locale** (nuit claire) est désormais **désactivée par défaut** : sur les mesures du 3 au 7/12 elle éloignait les
   prévisions de la réalité ; elle reste disponible dans Réglages, à valider sur des nuits froides et claires.
+
+## Altitudes de Superbagnères = tranches SnowMaster
+
+Les altitudes de Superbagnères sont celles de SnowMaster : **< 1600, 1600–1800, 1800–2000 et ≥ 2000 m**. Chaque tranche est
+calculée à l'**altitude médiane des canons** qui s'y trouvent (46, 126, 20 et 11 canons) : **1530, 1710, 1880 et 2070 m**, et
+son point de prévision est placé sur un canon de cette altitude (n° 151, 142, 92 et 215). Les boutons, titres, calendrier,
+tableaux et cartes jour par jour affichent la tranche ; le détail rappelle l'altitude de calcul. Les résultats se comparent
+ainsi directement aux moyennes SnowMaster. Le point de référence (contrôle des modèles, iso 0, canons) est 1710 m (plateau) ;
+le simulateur garde son profil 650 / 1450 / 1800 / 2100 m (référence 1800 m par défaut).
 
 ## Mesures SnowMaster de la veille (Superbagnères)
 

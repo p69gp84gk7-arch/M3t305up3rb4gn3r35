@@ -351,6 +351,18 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-start.no{border-color:#ec835a}.can-start.no .t{color:#ec835a}
 .can-start.maybe{border-color:#fab219}.can-start.maybe .t{color:#fab219}
 .can-start .d{color:var(--ink2);font-size:.9rem;margin-top:4px}
+.obs-remind{margin:8px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid #fab219;background:#2a2412;font-size:.92rem}
+.obs-remind button{margin-left:6px}
+.obs-form{display:grid;gap:8px;margin:10px 0}
+.obs-date input{margin-left:6px;min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1rem}
+.obs-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.obs-inputs label{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);gap:3px}
+.obs-inputs input{min-height:42px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1.05rem;text-align:center;width:100%}
+.obs-save{min-height:44px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1rem}
+.obs-t{width:100%;border-collapse:collapse;font-size:.82rem;margin:8px 0}
+.obs-t th,.obs-t td{padding:4px 3px;border-bottom:1px solid var(--line);white-space:normal;text-align:center}
+.obs-t th{color:var(--muted);font-weight:600}
+.obs-t .d{text-align:left;white-space:nowrap}
 .skill-box{margin-top:12px}.skill-box summary{cursor:pointer;font-weight:600}
 .skill-t{width:100%;border-collapse:collapse;font-size:.85rem;margin:6px 0}
 .skill-t td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left;white-space:normal}
@@ -400,6 +412,8 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
       <button type="button" id="btnUpdate" class="upd-btn" title="Recharger l'application et les prévisions">⟳ Mettre à jour</button>
     </div>
   </div>
+
+  <div id="obsReminder" class="obs-remind hidden"></div>
 
   <div id="altBox">
     <section aria-label="Choix de l'altitude">
@@ -702,6 +716,21 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
       </details>
     </section>
 
+    <section id="secObs" class="hidden">
+      <h2>Mesures SnowMaster de la veille <button type="button" class="info" data-info="obs" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div class="small muted">Chaque matin, recopiez les 4 moyennes « Ø » du tableau « Détails quotidiens » de SnowMaster (Météo, jour d'hier).
+        L'application les compare à ce qu'elle avait prévu la veille.</div>
+      <div class="obs-form">
+        <label class="obs-date">Jour mesuré <input type="date" id="obsDate"></label>
+        <div id="obsInputs" class="obs-inputs"></div>
+        <button type="button" id="obsSave" class="obs-save">Enregistrer</button>
+        <div id="obsMsg" class="small"></div>
+      </div>
+      <div id="obsTable"></div>
+      <div id="obsSkill"></div>
+      <button type="button" class="link" id="obsExport">Exporter les mesures et les prévisions (fichier pour tableur)</button>
+    </section>
+
     <section id="secLoad">
       <details id="loadBox">
         <summary>Chargement des modèles <button type="button" class="info" data-info="load" aria-label="Explication" aria-expanded="false">i</button> <span id="loadSum" class="small muted" style="font-weight:400"></span></summary>
@@ -826,6 +855,8 @@ const DOMAINS = {
       {lat:42.7702, lon:0.5642, name:"bas de station"}, {lat:42.7686, lon:0.5776, name:"plateau"}, {lat:42.7630, lon:0.5405, name:"haut de station"}
     ],
     sun:[42.7676, 0.5640], canons:true, canonsMin:25,   // 25 enneigeurs minimum pour démarrer
+    // tranches d'altitude des sondes SnowMaster (moyennes « Ø » du tableau « Détails quotidiens ») ; alt = altitude de comparaison
+    obs:[{id:"<1600", lab:"< 1600 m", alt:1450}, {id:"1600-1800", lab:"1600–1800 m", alt:1700}, {id:"1800-2000", lab:"1800–2000 m", alt:1900}, {id:">=2000", lab:"≥ 2000 m", alt:2100}],
     // Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001) ; adresses vérifiées le 22/11/2026
     mf:{t:"Montagne Superbagnères 1800 m", u:"https://meteofrance.com/meteo-montagne/superbagneres-1800m/314701"},
     mc:{pt:"lon=0.577&lat=42.768&ville=Luchon-Superbagneres", page:"40001/luchon_superbagneres"},
@@ -1359,6 +1390,7 @@ async function calculateInner(){
   setStatus("Calcul en cours…");
   await new Promise(r => setTimeout(r, 30));   // laisse le téléphone afficher le message
   applyLocal(); analyse(); render();
+  try{ archiveForecast(); renderObs(); }catch(e){ console.error("Archive des prévisions :", e); }
   const nEns = models.filter(m => m.kind === "ens").length, nDet = models.length - nEns;
   const mem = loadLog.filter(x => x.src === "mémoire"), sec = loadLog.filter(x => x.src === "secours");
   statusMain = `${newVersionNote}Prévisions du ${dayLabel(todayKey, true)} à ${fetchedAt} · ${nEns} modèles d'ensemble, ${nDet} modèles fins, ${isoModels.length} pour l'iso 0` +
@@ -1684,7 +1716,7 @@ function renderAlts(){
     ` aria-label="${a.alt} mètres${a.name ? ", " + a.name : ""}"><b>${a.alt}</b><small>${a.short || "m"}</small></button>`).join("");
 }
 function render(){
-  renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts(); renderLoad();
+  renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts(); renderLoad(); renderObs();
   document.querySelectorAll(".altName").forEach(el => el.textContent = ALTS[selAlt].alt + " m");
   document.querySelectorAll(".thrTw").forEach(el => el.textContent = temp(settings.tw).replace("+",""));
   document.querySelectorAll(".thrWind").forEach(el => el.textContent = num(settings.wind, 0) + " km/h");
@@ -3469,6 +3501,104 @@ function showInv(i){
     invData.pts.map((p, k) => `<span style="color:${INV_COLS[k % INV_COLS.length]}">${p.elev} m</span> ${temp(r.T[k])} · 💧 ${rhTxt(r.RH[k])}`).join(" | ");
 }
 
+/* ---------- Mesures SnowMaster : saisie quotidienne, archive des prévisions, comparaison ---------- */
+// Archive : à chaque calcul, pour chaque jour à venir (entier), la température humide moyenne prévue de 0 à 24 h dans chaque tranche
+// SnowMaster (modèles utilisés, et chaque modèle disponible). Un jour garde la dernière prévision faite AVANT qu'il commence (« la veille »).
+const OBS = DOM.obs || null;
+const STORE_OBS = domKey("neigeSB.mesures"), STORE_ARCH = domKey("neigeSB.archivePrev");
+let obsData = loadJSON(STORE_OBS) || {};   // {"YYYY-MM-DD": {classe: moyenne Ø}}
+let archive = loadJSON(STORE_ARCH) || {};   // {"YYYY-MM-DD": {made, mean: {classe}, models: {clé: {classe}}}}
+function interpAlt(vals, alt){   // valeurs aux points d'altitude → valeur à une altitude
+  const pts = ALTS.map((a, k) => ({a: a.alt, v: vals[k]})).filter(p => p.v != null).sort((x, y) => x.a - y.a);
+  if(!pts.length) return null; if(alt <= pts[0].a) return pts[0].v; if(alt >= pts[pts.length - 1].a) return pts[pts.length - 1].v;
+  for(let k = 0; k + 1 < pts.length; k++) if(alt <= pts[k + 1].a){ const f = (alt - pts[k].a) / (pts[k + 1].a - pts[k].a); return pts[k].v + (pts[k + 1].v - pts[k].v) * f; }
+}
+function dayMeanAt(arrByAlt, d, alt){ const v = d.idx.map(i => interpAlt(arrByAlt.map(a => a[i]), alt)).filter(x => x != null); return v.length >= 20 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+function archiveForecast(){
+  if(!OBS || !results) return;
+  const made = new Date().toISOString(), r2 = x => x == null ? null : Math.round(x * 100) / 100;
+  days.forEach(d => {
+    if(d.key <= todayKey || d.idx.length < 24) return;   // seulement les jours entiers à venir
+    const mean = {}, mods = {};
+    OBS.forEach(c => mean[c.id] = r2(dayMeanAt(results.map(R => R.Tw), d, c.alt)));
+    models.forEach(m => { const k = mkey(m.kind, m.id), per = ALTS.map((a, ai) => modelSeries(m, ai).Tw);
+      const o = {}; OBS.forEach(c => o[c.id] = r2(dayMeanAt(per, d, c.alt))); if(Object.values(o).some(v => v != null)) mods[k] = o; });
+    archive[d.key] = {made, mean, models: mods};
+  });
+  const keys = Object.keys(archive).sort(); while(keys.length > 60) delete archive[keys.shift()];   // 60 jours au plus
+  saveJSON(STORE_ARCH, archive);
+}
+function yesterdayKey(){ const t = parisNowKey().slice(0, 10), d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) - 1)); return d.toISOString().slice(0, 10); }
+function parisDayOf(iso){ return new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Paris"}).format(new Date(iso)); }
+function parseNum(v){ const x = parseFloat(String(v).replace(",", ".").replace("−", "-")); return isFinite(x) ? x : null; }
+function renderObs(){
+  const sec = document.getElementById("secObs"), rem = document.getElementById("obsReminder");
+  sec.classList.toggle("hidden", !OBS);
+  if(!OBS){ rem.classList.add("hidden"); return; }
+  const y = yesterdayKey(), dateEl = document.getElementById("obsDate");
+  if(!dateEl.value){ dateEl.value = y; }
+  dateEl.max = parisNowKey().slice(0, 10);
+  const cur = obsData[dateEl.value] || {};
+  document.getElementById("obsInputs").innerHTML = OBS.map(c => `<label>${c.lab}<input type="text" inputmode="decimal" data-obs="${c.id}" value="${cur[c.id] != null ? String(cur[c.id]).replace(".", ",") : ""}" placeholder="Ø °C"></label>`).join("");
+  // rappel dans le Résumé : à partir de 6 h, tant que la veille n'est pas notée
+  const h = +parisNowKey().slice(11, 13), missingY = !obsData[y];
+  rem.classList.toggle("hidden", !(missingY && h >= 6));
+  rem.innerHTML = `📋 Notez les 4 moyennes SnowMaster d'hier (${dayLabel(y, true)}) <button type="button" class="link" id="obsGo">Saisir</button>`;
+  // tableau : derniers jours notés, mesuré / prévu la veille / écart
+  const ds = Object.keys(obsData).sort().reverse().slice(0, 14);
+  const cell = (o, p) => { if(o == null) return "<td>—</td>"; if(p == null) return `<td>${num(o, 1)}</td>`;
+    const e = p - o, col = Math.abs(e) < 0.75 ? "#3fc43f" : Math.abs(e) < 1.5 ? "#fab219" : "#ec835a";
+    return `<td>${num(o, 1)} <span class="muted">/ ${num(p, 1)}</span><br><b style="color:${col}">${e > 0 ? "+" : ""}${num(e, 1)}</b></td>`; };
+  document.getElementById("obsTable").innerHTML = !ds.length ? "<p class='small muted'>Aucune mesure notée pour l'instant.</p>" :
+    `<table class="obs-t"><thead><tr><th class="d">Jour</th>${OBS.map(c => `<th>${c.lab}</th>`).join("")}<th></th></tr></thead><tbody>` +
+    ds.map(k => `<tr><td class="d">${dayLabel(k, true)}</td>${OBS.map(c => cell(obsData[k][c.id], archive[k] ? archive[k].mean[c.id] : null)).join("")}` +
+      `<td><button type="button" class="link" data-obsdel="${k}" aria-label="Effacer">✕</button></td></tr>`).join("") +
+    `</tbody></table><p class="small muted">Dans chaque case : mesuré / <span class="muted">prévu la veille</span>, puis l'écart (prévu − mesuré ; négatif = prévu trop froid).
+    Vert : moins de 0,75 °C ; orange : moins de 1,5 °C ; rouge : plus.</p>`;
+  // bilan : écart par tranche, et justesse de chaque modèle sur vos jours
+  const both = Object.keys(obsData).filter(k => archive[k]);
+  let sk = "";
+  if(both.length){
+    const per = OBS.map(c => { const e = both.map(k => archive[k].mean[c.id] != null && obsData[k][c.id] != null ? archive[k].mean[c.id] - obsData[k][c.id] : null).filter(v => v != null);
+      return e.length ? `${c.lab} : <b>${e.reduce((a, b) => a + b, 0) / e.length > 0 ? "+" : ""}${num(e.reduce((a, b) => a + b, 0) / e.length, 1)}</b> (écart absolu ${num(e.reduce((a, b) => a + Math.abs(b), 0) / e.length, 1)})` : ""; }).filter(Boolean);
+    sk += `<p class="small"><b>Sur ${both.length} jour${both.length > 1 ? "s" : ""} comparé${both.length > 1 ? "s" : ""}</b> (prévision de la veille − mesure) : ${per.join(" · ")}.</p>`;
+    const sc = {};
+    both.forEach(k => Object.entries(archive[k].models || {}).forEach(([m, o]) => OBS.forEach(c => { if(o[c.id] != null && obsData[k][c.id] != null) (sc[m] = sc[m] || []).push(o[c.id] - obsData[k][c.id]); })));
+    const rank = Object.entries(sc).filter(([m, e]) => e.length >= Math.max(4, both.length * 2)).map(([m, e]) => [m, e.reduce((a, b) => a + Math.abs(b), 0) / e.length, e.reduce((a, b) => a + b, 0) / e.length]).sort((a, b) => a[1] - b[1]);
+    if(both.length >= 3 && rank.length >= 6){
+      const lab = k => { const [kind, id] = k.split(":"), m = (kind === "ens" ? ENS_MODELS : DET_MODELS).find(x => x.id === id); return m ? m.label + (kind === "ens" ? " (ens.)" : "") : k; };
+      sk += `<details class="skill-box"><summary>Justesse des modèles sur vos ${both.length} jours</summary><table class="skill-t"><tbody>` +
+        rank.map(([m, a, b], i) => `<tr><td>${i + 1}.</td><td>${selModels.has(m) ? "✓ " : ""}${esc(lab(m))}</td><td>${num(a, 1)} °C</td><td>${b > 0 ? "+" : ""}${num(b, 1)}</td></tr>`).join("") +
+        `</tbody></table>` + (both.length >= 7 ? `<button type="button" class="more" id="obsUseBest">Utiliser les 6 plus justes d'après vos mesures</button>`
+          : `<p class="small muted">Le bouton pour utiliser les 6 plus justes d'après vos mesures apparaîtra après 7 jours comparés (classement encore peu sûr).</p>`) + `</details>`;
+    } else sk += `<p class="small muted">Le classement des modèles d'après vos mesures apparaîtra après 3 jours comparés.</p>`;
+  } else sk = `<p class="small muted">Les comparaisons commencent dès qu'un jour noté a été prévu la veille : l'application garde ses prévisions à chaque « Calculer »
+    (pensez à calculer au moins une fois par jour).</p>`;
+  document.getElementById("obsSkill").innerHTML = sk;
+}
+function saveObs(){
+  const d = document.getElementById("obsDate").value, msg = document.getElementById("obsMsg");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ msg.textContent = "Choisissez le jour mesuré."; return; }
+  const o = {}; let bad = false;
+  document.querySelectorAll("#obsInputs input").forEach(inp => { const v = inp.value.trim(); if(!v) return; const x = parseNum(v);
+    if(x == null || x < -30 || x > 30){ bad = true; inp.style.borderColor = "#ec835a"; } else { o[inp.dataset.obs] = x; inp.style.borderColor = ""; } });
+  if(bad){ msg.innerHTML = "<span style='color:#ec835a'>Valeur incorrecte (entre −30 et +30 °C, par exemple −1,5).</span>"; return; }
+  if(!Object.keys(o).length){ msg.textContent = "Entrez au moins une moyenne."; return; }
+  obsData[d] = o; saveJSON(STORE_OBS, obsData);
+  msg.innerHTML = `<span style="color:#3fc43f">✔ Mesures du ${dayLabel(d, true)} enregistrées${archive[d] ? ` et comparées à la prévision faite le ${dayLabel(parisDayOf(archive[d].made), true)}` : " (pas de prévision gardée pour ce jour-là)"}.</span>`;
+  renderObs();
+}
+function exportObs(){
+  const keys = [...new Set([...Object.keys(obsData), ...Object.keys(archive)])].sort();
+  const mk = [...new Set(keys.flatMap(k => Object.keys((archive[k] || {}).models || {})))].sort();
+  const head = ["jour", ...OBS.map(c => "mesure " + c.id), ...OBS.map(c => "prevu veille " + c.id), "prevision faite le", ...mk.flatMap(m => OBS.map(c => m + " " + c.id))];
+  const f = v => v == null ? "" : String(v).replace(".", ",");
+  const rows = keys.map(k => { const o = obsData[k] || {}, a = archive[k] || {mean: {}, models: {}};
+    return [k, ...OBS.map(c => f(o[c.id])), ...OBS.map(c => f(a.mean[c.id])), a.made || "", ...mk.flatMap(m => OBS.map(c => f(((a.models || {})[m] || {})[c.id])))].join(";"); });
+  const blob = new Blob(["﻿" + [head.join(";"), ...rows].join("\n")], {type: "text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mesures-snowmaster-${DOM.id}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
 /* ---------- Choix des modèles ---------- */
 const NO_MODEL_TXT = "Aucun modèle choisi n'a de prévision. Dans l'onglet Réglages › Modèles utilisés, cochez au moins un modèle disponible.";
 function usedModels(){ return models.filter(m => selModels.has(mkey(m.kind, m.id))); }
@@ -3625,6 +3755,14 @@ const INFO = {
     choisie, en vert s'il pleut.</li></ul><p>Elles sont calculées à partir des températures et de l'humidité en altitude de chaque modèle
     (AROME, ARPEGE, ECMWF, ICON, GFS, UKMO) : iso 0 là où la température passe à 0 °C, limite pluie-neige là où la température humide
     passe à +1 °C. Précision d'environ 100 à 300 m. « Moyenne des modèles » montre la moyenne et, en zone claire, l'écart entre modèles.</p>`],
+  obs: ["Mesures SnowMaster de la veille", `<p>Chaque matin, ouvrez SnowMaster › Météo sur le jour d'hier et recopiez les 4 moyennes « Ø » du tableau
+    « Détails quotidiens » (une par tranche : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus). Le Résumé vous le rappelle à partir de 6 h.</p>
+    <ul><li>À chaque « Calculer », l'application <b>garde sa prévision</b> de chaque jour à venir (température humide moyenne de 0 à 24 h, par tranche,
+    pour les modèles utilisés et pour chaque modèle). Un jour garde la dernière prévision faite avant qu'il commence : la prévision de la veille.</li>
+    <li>Le tableau montre, jour par jour : mesuré / prévu la veille et l'écart (vert à moins de 0,75 °C, orange à moins de 1,5 °C, rouge au-delà).</li>
+    <li>Le bilan donne l'écart moyen par tranche et, après 3 jours, le <b>classement des modèles d'après vos mesures</b>, avec un bouton pour
+    utiliser les 6 plus justes (à partir de 7 jours).</li><li>« Exporter » crée un fichier pour tableur (mesures, prévisions, chaque modèle), à garder ou à m'envoyer.</li></ul>
+    <p>Tout est gardé dans ce téléphone (ou cet ordinateur) : notez les mesures toujours sur le même appareil, celui où vous faites « Calculer ».</p>`],
   load: ["Chargement des modèles", `<p>Chaque calcul demande environ 30 prévisions à Open-Meteo (6 ensembles, 17 modèles fins, 6 modèles
     en altitude, le soleil et les inversions), soit près de 8 Mo. Pour que ce soit fiable :</p><ul><li><b>4 demandes à la fois</b> au plus (Open-Meteo
     limite le nombre de demandes par minute ; le soleil et les inversions, légers, en plus), les plus légères d'abord ;</li><li>délai de 90 s pour les ensembles, 45 s pour les autres ; <b>jusqu'à
@@ -3884,6 +4022,23 @@ document.getElementById("sim2On").addEventListener("change", e => { sim.two = e.
 document.getElementById("sim2RHon").addEventListener("change", e => {
   if(e.target.checked && !sim.rh2) sim.RH2 = Math.round(simAt(sim.alt2).rh);   // part de la valeur calculée
   sim.rh2 = e.target.checked; renderSimu(); });
+document.getElementById("obsSave").addEventListener("click", saveObs);
+document.getElementById("obsExport").addEventListener("click", exportObs);
+document.getElementById("obsDate").addEventListener("change", () => { document.getElementById("obsMsg").textContent = ""; renderObs(); });
+document.getElementById("secObs").addEventListener("click", ev => {
+  const del = ev.target.closest("[data-obsdel]");
+  if(del && confirm("Effacer les mesures du " + dayLabel(del.dataset.obsdel, true) + " ?")){ delete obsData[del.dataset.obsdel]; saveJSON(STORE_OBS, obsData); renderObs(); }
+  if(ev.target.closest("#obsUseBest")){
+    const both = Object.keys(obsData).filter(k => archive[k]), sc = {};
+    both.forEach(k => Object.entries(archive[k].models || {}).forEach(([m, o]) => OBS.forEach(c => { if(o[c.id] != null && obsData[k][c.id] != null) (sc[m] = sc[m] || []).push(Math.abs(o[c.id] - obsData[k][c.id])); })));
+    const top = Object.entries(sc).filter(([m, e]) => e.length >= 4 && ALL_KEYS.includes(m)).sort((a, b) => a[1].reduce((x, y) => x + y, 0) / a[1].length - b[1].reduce((x, y) => x + y, 0) / b[1].length).slice(0, 6).map(x => x[0]);
+    if(top.length){ selModels = new Set(top); applyModels(); renderObs(); }
+  } });
+document.getElementById("obsReminder").addEventListener("click", ev => {
+  if(!ev.target.closest("#obsGo")) return;
+  showTab("reglages"); document.getElementById("obsDate").value = yesterdayKey(); renderObs();
+  document.getElementById("secObs").scrollIntoView({behavior: "smooth", block: "start"});
+  setTimeout(() => { const i = document.querySelector("#obsInputs input"); if(i) i.focus(); }, 400); });
 document.getElementById("curveChips").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-curve]"); if(!b) return;
   const k = b.dataset.curve;

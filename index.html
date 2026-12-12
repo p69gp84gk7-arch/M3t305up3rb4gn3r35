@@ -3842,13 +3842,6 @@ const INFO = {
     reprend <b>sa dernière réponse de moins de 12 h</b> au lieu de le perdre (⚠ dans le tableau) ;</li><li><b>« Mettre à jour »</b> redemande tout.</li></ul>
     <p>Le tableau donne pour chaque modèle : comment il a été chargé (✔ téléchargé, ↺ mémoire, ⚠ secours, ✗ échec), sa portée (heures de prévision
     disponibles) et ce qu'il est. Un modèle choisi qui manque à un calcul reste choisi pour le suivant.</p>`],
-  curves: ["Modèles des courbes", `<p>Choisissez les modèles à tracer sur les courbes de l'onglet Graphiques (récapitulatif : température
-    humide, humidité, vent ; humidité ; vent et précipitations).</p><ul><li><b>Aucun modèle choisi</b> (« Moyenne des modèles utilisés ») : la ligne
-    épaisse est la moyenne de tous les modèles utilisés (onglet Réglages).</li><li><b>Un ou plusieurs modèles choisis</b> : chacun est tracé en ligne
-    fine de sa couleur (moyenne de ses scénarios) ; on peut prendre n'importe quel modèle qui a répondu, même s'il n'est pas coché dans
-    Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
-    d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
-    calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
   affichage: ["Affichage", `<ul><li><b>Taille du texte</b> : normal, grand (+12 %) ou très grand (+25 %). Le bouton « Aa » en haut de la page
     passe de l'un à l'autre.</li><li><b>Contraste renforcé</b> : textes secondaires plus clairs et traits plus visibles, utile en plein soleil.</li>
     <li><b>Présentation compacte</b> : moins d'espace entre les blocs, pour en voir plus sur l'écran.</li>
@@ -3856,6 +3849,13 @@ const INFO = {
     <li><b>Blocs</b> : pour chaque onglet, choisissez les blocs à afficher et leur ordre. Le bouton ▾ à droite du titre d'un bloc le replie
     (seul le titre reste) ; touchez-le à nouveau pour le déplier.</li></ul><p>Ces choix sont gardés dans le téléphone, pour les 3 domaines.
     « Revenir à l'affichage d'origine » remet tout comme au départ.</p>`],
+  curves: ["Modèles des courbes", `<p>Choisissez les modèles à tracer sur les courbes de l'onglet Graphiques (récapitulatif : température
+    humide, humidité, vent ; humidité ; vent et précipitations).</p><ul><li><b>Aucun modèle choisi</b> (« Moyenne des modèles utilisés ») : la ligne
+    épaisse est la moyenne de tous les modèles utilisés (onglet Réglages).</li><li><b>Un ou plusieurs modèles choisis</b> : chacun est tracé en ligne
+    fine de sa couleur (moyenne de ses scénarios) ; on peut prendre n'importe quel modèle qui a répondu, même s'il n'est pas coché dans
+    Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
+    d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
+    calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
   local: ["Correction locale : nuages et relief", `<p>Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. Sur le terrain,
     deux effets changent la température près de la neige :</p><ul><li><b>La nuit</b> (et au lever ou au coucher du soleil), par <b>ciel clair</b> et
     <b>vent faible</b>, la neige perd sa chaleur vers le ciel et l'air près du sol se refroidit plus que dans la maille ; l'air froid descend et

@@ -487,6 +487,22 @@ Le bouton **Mode simple** en haut à droite affiche seulement l'essentiel pour l
 Les onglets sont masqués dans ce mode. Le bouton **Mode complet** (ou « Voir le détail ») les fait revenir.
 Le mode choisi est gardé dans le téléphone. Le calcul suit les seuils et les modèles réglés dans le mode complet.
 
+## Affichage : lisibilité et blocs à la carte
+
+- **Taille du texte** : le bouton **Aa** en haut passe de Normal à Grand (+12 %) puis Très grand (+25 %).
+  Le même choix est dans Réglages › Affichage. La barre du haut et les onglets restent sur une ligne.
+- **Contraste renforcé** : textes gris plus clairs et traits plus visibles (plein soleil, écran sombre).
+- **Présentation compacte** : moins d'espace entre les blocs pour en voir plus d'un coup.
+- **Onglets affichés** : décochez ceux dont vous ne vous servez pas (Réglages reste toujours là) ;
+  les boutons restants s'élargissent.
+- **Blocs de chaque onglet** : dans Réglages › Affichage, choisissez un onglet puis cochez les blocs à garder
+  et rangez-les avec ↑ ↓.
+- **Replier un bloc** : le bouton ▾ à droite du titre d'un bloc ne laisse que le titre ; touchez-le à nouveau
+  pour le déplier.
+
+Ces choix sont gardés dans le téléphone et valent pour les 3 domaines. « Revenir à l'affichage d'origine »
+remet tout comme au départ.
+
 ## Le calcul
 
 1. **Pression à l'altitude** : `P = 1013,25 × (1 − 2,25577e-5 × altitude)^5,25588` (hPa).

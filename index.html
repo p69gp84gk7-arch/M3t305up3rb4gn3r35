@@ -360,7 +360,11 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .obs-date input{margin-left:6px;min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1rem}
 .obs-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .obs-inputs label{display:flex;flex-direction:column;font-size:.75rem;color:var(--muted);gap:3px}
-.obs-inputs input{min-height:42px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1.05rem;text-align:center;width:100%}
+.obs-inputs input{min-height:44px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1.05rem;text-align:center;width:100%;min-width:0}
+.obs-f{display:flex;gap:4px}
+.obs-sign{flex:0 0 40px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1.25rem;font-weight:700;line-height:1;padding:0}
+.obs-sign[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:560px){.obs-inputs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}}
 .obs-save{min-height:44px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1rem}
 .obs-t{width:100%;border-collapse:collapse;font-size:.82rem;margin:8px 0}
 .obs-t th,.obs-t td{padding:4px 3px;border-bottom:1px solid var(--line);white-space:normal;text-align:center}
@@ -722,7 +726,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
     <section id="secObs" class="hidden">
       <h2>Mesures SnowMaster de la veille <button type="button" class="info" data-info="obs" aria-label="Explication" aria-expanded="false">i</button></h2>
       <div class="small muted">Chaque matin, recopiez les 4 moyennes « Ø » du tableau « Détails quotidiens » de SnowMaster (Météo, jour d'hier).
-        L'application les compare à ce qu'elle avait prévu la veille.</div>
+        L'application les compare à ce qu'elle avait prévu la veille. Pour une valeur en dessous de zéro, touchez le bouton <b>−</b> à gauche de la case.</div>
       <div class="obs-form">
         <label class="obs-date">Jour mesuré <input type="date" id="obsDate"></label>
         <div id="obsInputs" class="obs-inputs"></div>
@@ -3532,6 +3536,11 @@ function archiveForecast(){
 }
 function yesterdayKey(){ const t = parisNowKey().slice(0, 10), d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) - 1)); return d.toISOString().slice(0, 10); }
 function parisDayOf(iso){ return new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Paris"}).format(new Date(iso)); }
+// valeur d'une case de mesure : bouton « − » enfoncé = négatif (un signe tapé au clavier compte aussi)
+function obsValue(inp){ let v = inp.value.trim().replace(/^[−–]/, "-"); if(!v || v === "-") return v === "-" ? "" : v;
+  const b = inp.parentNode.querySelector(".obs-sign"), neg = b && b.getAttribute("aria-pressed") === "true";
+  if(neg) v = v.startsWith("-") ? v : "-" + v.replace(/^\+/, "");
+  return v; }
 function parseNum(v){ const x = parseFloat(String(v).replace(",", ".").replace("−", "-")); return isFinite(x) ? x : null; }
 function renderObs(){
   const sec = document.getElementById("secObs"), rem = document.getElementById("obsReminder");
@@ -3541,7 +3550,10 @@ function renderObs(){
   if(!dateEl.value){ dateEl.value = y; }
   dateEl.max = parisNowKey().slice(0, 10);
   const cur = obsData[dateEl.value] || {};
-  document.getElementById("obsInputs").innerHTML = OBS.map(c => `<label>${c.lab}<input type="text" inputmode="decimal" data-obs="${c.id}" value="${cur[c.id] != null ? String(cur[c.id]).replace(".", ",") : ""}" placeholder="Ø °C"></label>`).join("");
+  // le clavier « décimal » des téléphones n'a pas de signe moins : bouton « − » à côté de chaque case (touché = valeur négative)
+  document.getElementById("obsInputs").innerHTML = OBS.map(c => { const v = cur[c.id] != null ? String(Math.abs(cur[c.id])).replace(".", ",") : "", neg = cur[c.id] != null && cur[c.id] < 0;
+    return `<label>${c.lab}<span class="obs-f"><button type="button" class="obs-sign" data-sign="${c.id}" aria-pressed="${neg}" aria-label="Valeur négative (${c.lab})">−</button>` +
+      `<input type="text" inputmode="decimal" data-obs="${c.id}" value="${v}" placeholder="Ø °C" autocomplete="off"></span></label>`; }).join("");
   // rappel dans le Résumé : à partir de 6 h, tant que la veille n'est pas notée
   const h = +parisNowKey().slice(11, 13), missingY = !obsData[y];
   rem.classList.toggle("hidden", !(missingY && h >= 6));
@@ -3582,7 +3594,7 @@ function saveObs(){
   const d = document.getElementById("obsDate").value, msg = document.getElementById("obsMsg");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ msg.textContent = "Choisissez le jour mesuré."; return; }
   const o = {}; let bad = false;
-  document.querySelectorAll("#obsInputs input").forEach(inp => { const v = inp.value.trim(); if(!v) return; const x = parseNum(v);
+  document.querySelectorAll("#obsInputs input").forEach(inp => { const v = obsValue(inp); if(!v) return; const x = parseNum(v);
     if(x == null || x < -30 || x > 30){ bad = true; inp.style.borderColor = "#ec835a"; } else { o[inp.dataset.obs] = x; inp.style.borderColor = ""; } });
   if(bad){ msg.innerHTML = "<span style='color:#ec835a'>Valeur incorrecte (entre −30 et +30 °C, par exemple −1,5).</span>"; return; }
   if(!Object.keys(o).length){ msg.textContent = "Entrez au moins une moyenne."; return; }
@@ -4027,6 +4039,13 @@ document.getElementById("sim2RHon").addEventListener("change", e => {
   if(e.target.checked && !sim.rh2) sim.RH2 = Math.round(simAt(sim.alt2).rh);   // part de la valeur calculée
   sim.rh2 = e.target.checked; renderSimu(); });
 document.getElementById("obsSave").addEventListener("click", saveObs);
+document.getElementById("obsInputs").addEventListener("click", ev => { const b = ev.target.closest(".obs-sign"); if(!b) return;
+  const on = b.getAttribute("aria-pressed") !== "true", inp = b.parentNode.querySelector("input");
+  b.setAttribute("aria-pressed", on);
+  if(!on && /^[-−–]/.test(inp.value.trim())) inp.value = inp.value.trim().replace(/^[-−–]/, "");   // signe tapé au clavier : enlevé aussi
+  inp.focus(); });
+document.getElementById("obsInputs").addEventListener("input", ev => { const inp = ev.target.closest("input"); if(!inp) return;   // « - » tapé : bouton allumé
+  if(/^[-−–]/.test(inp.value)){ inp.value = inp.value.replace(/^[-−–]/, ""); inp.parentNode.querySelector(".obs-sign").setAttribute("aria-pressed", "true"); } });
 document.getElementById("obsExport").addEventListener("click", exportObs);
 document.getElementById("obsDate").addEventListener("change", () => { document.getElementById("obsMsg").textContent = ""; renderObs(); });
 document.getElementById("secObs").addEventListener("click", ev => {

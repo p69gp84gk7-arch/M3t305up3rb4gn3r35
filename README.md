@@ -503,7 +503,8 @@ Onglet **Calendrier** (le calendrier y prend toute la largeur) ; le temps de fon
 
 ### Canons : démarrage de l'installation
 
-Onglet **Carte**, bloc **Carte des canons** (le temps de fonctionnement estimé est en dessous). Il applique la règle de démarrage : **au moins 25 canons à −3 °C de température
+Onglet **Carte**, bloc **Carte des canons** (le temps de fonctionnement estimé est en dessous ; le choix d'altitude est masqué dans
+cet onglet, la carte et le temps de fonctionnement couvrant toutes les altitudes). Il applique la règle de démarrage : **au moins 25 canons à −3 °C de température
 humide ou moins** (et un vent sous le seuil de l'onglet Réglages).
 
 - **203 canons numérotés** (fichier `canons.kmz` fourni le 27/11/2026 : numéros et positions GPS). Le fichier ne contenant

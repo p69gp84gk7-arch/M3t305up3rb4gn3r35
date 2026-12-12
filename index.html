@@ -169,7 +169,7 @@ footer a{color:var(--ink2)}
 .chip-w > .info{position:absolute;right:8px;top:50%;margin:-12px 0 0}
 /* Onglets */
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(6,1fr);
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(7,1fr);
   background:rgba(11,18,26,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .tabbar button{min-height:58px;border:0;background:none;color:var(--muted);font-size:.78rem;font-weight:600;border-radius:12px;
@@ -179,6 +179,27 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 
 .empty{text-align:center;padding:28px 10px;margin:14px 0;border:1px dashed var(--line);border-radius:var(--r)}
 @media (min-width:760px){.tabbar{left:50%;right:auto;width:600px;transform:translateX(-50%);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
+/* Historique */
+.hist-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}
+.hist-chips button[data-hp]{min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:.88rem;font-variant-numeric:tabular-nums}
+.hist-chips button[data-hp] small{color:var(--muted);font-size:.72rem}
+.hist-chips button[aria-pressed="true"]{border-color:var(--c,var(--accent));box-shadow:inset 0 -3px 0 var(--c,var(--accent));background:#1a2c42;font-weight:700}
+.hist-chips .link{min-height:40px}
+.hist-vars button{min-height:36px;padding:4px 10px;font-size:.82rem}
+.hist-vars button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.hist-opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 6px;color:var(--ink2)}
+.hist-opts label{display:flex;align-items:center;gap:6px;min-height:36px}
+.hist-chart{width:100%;overflow:hidden;touch-action:pan-y}
+.hist-chart svg{display:block}
+.hist-pick{min-height:2.6em;margin-top:4px;color:var(--ink2);line-height:1.6}
+.hist-pick .hp{white-space:nowrap;margin-right:8px}
+.hist-pick i,.hist-t i.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.hist-t{font-variant-numeric:tabular-nums}
+.hist-t td{text-align:right}
+.hist-t tbody th{white-space:nowrap;min-width:0}
+.hist-t tr.avg th,.hist-t tr.avg td{border-top:2px solid var(--line);font-style:italic}
+.hist-t.sum thead th{white-space:normal;min-width:62px;font-size:.75rem;line-height:1.15;vertical-align:bottom}
+.hist-t th small{display:block;color:var(--muted);font-weight:400;font-size:.7rem}
 /* Mode simplifié */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mode-btn{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--accent);font-weight:700;font-size:.88rem;white-space:nowrap;margin-top:8px}
@@ -209,8 +230,8 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .links a:active{background:#22344a}
 /* Calendrier 15 jours */
 .tabbar button{font-size:.72rem;min-width:0;padding:0 1px;overflow:hidden}
-@media (max-width:440px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:.64rem;letter-spacing:-.01em}}
-@media (max-width:360px){.tabbar button{font-size:.56rem;letter-spacing:-.02em}.tabbar button svg{width:22px;height:22px}}
+@media (max-width:440px){.tabbar{padding-left:2px;padding-right:2px;gap:0}.tabbar button{font-size:.62rem;letter-spacing:-.025em;padding:0}}
+@media (max-width:360px){.tabbar button{font-size:.54rem;letter-spacing:-.035em}.tabbar button svg{width:22px;height:22px}}
 .ct-row{display:grid;grid-template-columns:118px 1fr 48px;align-items:center;gap:8px;margin:7px 0}
 .ct-row .n{font-size:.85rem;line-height:1.15}
 .ct-row .n b{display:block;font-size:.95rem}
@@ -635,6 +656,49 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
     </div>
   </div>
 
+  <div class="tab hidden" id="tab-hist" role="tabpanel" aria-labelledby="tb-hist">
+    <section id="secHistSel">
+      <h2>Historique météo — <span class="histAlt"></span> <button type="button" class="info" data-info="hist" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div class="seg-ctl" id="histMode" role="group" aria-label="Périodes">
+        <button type="button" data-hm="saison" aria-pressed="true">Saisons d'hiver</button>
+        <button type="button" data-hm="annee" aria-pressed="false">Années</button>
+      </div>
+      <div class="presets" id="histPresets">
+        <button type="button" data-hn="3">3 dernières</button><button type="button" data-hn="5">5 dernières</button><button type="button" data-hn="8">8 dernières</button>
+      </div>
+      <div class="hist-chips" id="histChips"></div>
+      <div class="small muted" id="histHint"></div>
+      <div class="small" id="histStatus" aria-live="polite"></div>
+    </section>
+    <div id="histRes" class="hidden">
+      <section>
+        <h2>Heures de production cumulées <button type="button" class="info" data-info="histCum" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <div id="histHead" class="small ink2" style="margin-bottom:6px"></div>
+        <div class="hist-chart" id="histCum"></div>
+        <div class="hist-pick small" id="histPick1"></div>
+        <div class="legend" id="histLegend1"></div>
+      </section>
+      <section>
+        <h2>Comparer : <span class="histVarName"></span></h2>
+        <div class="presets hist-vars" id="histVars"></div>
+        <div class="hist-opts small"><label><input type="checkbox" id="histSmooth"> lissé sur 7 jours</label>
+          <label><input type="checkbox" id="histAvg"> moyenne des périodes</label></div>
+        <div class="hist-chart" id="histVar"></div>
+        <div class="hist-pick small" id="histPick2"></div>
+        <div class="legend" id="histLegend2"></div>
+      </section>
+      <section>
+        <h2>Par mois : <span class="histVarName"></span></h2>
+        <div class="tbl-wrap" id="histMonths"></div>
+      </section>
+      <section>
+        <h2>Bilan par période <button type="button" class="info" data-info="histSum" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <div class="tbl-wrap" id="histSum"></div>
+        <button type="button" class="upd-btn" id="histExport" style="margin-top:10px">⬇ Exporter les données par jour (CSV)</button>
+      </section>
+    </div>
+  </div>
+
   <div class="tab hidden" id="tab-simu" role="tabpanel" aria-labelledby="tb-simu">
     <section class="simu-top" aria-live="polite">
       <div class="lab">Température humide à <b class="simRefAlt">1800 m</b> <button type="button" class="info" data-info="simu" aria-label="Explication" aria-expanded="false">i</button></div>
@@ -824,6 +888,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
   <button type="button" role="tab" id="tb-cal" data-tab="cal" aria-controls="tab-cal"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h6M7 17h10"/></svg>Calendrier</button>
   <button type="button" role="tab" id="tb-graphs" data-tab="graphs" aria-controls="tab-graphs"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Graphiques</button>
   <button type="button" role="tab" id="tb-tables" data-tab="tables" aria-controls="tab-tables"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>Tableaux</button>
+  <button type="button" role="tab" id="tb-hist" data-tab="hist" aria-controls="tab-hist"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Historique</button>
   <button type="button" role="tab" id="tb-simu" data-tab="simu" aria-controls="tab-simu"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/><path d="M17.5 4.5h3M17.5 8h3"/></svg>Simulateur</button>
   <button type="button" role="tab" id="tb-reglages" data-tab="reglages" aria-controls="tab-reglages"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
 </nav>
@@ -1134,13 +1199,18 @@ const loadLog = [];   // compte rendu du dernier chargement (compilation des mod
 let netForce = false, netWaitNote = "";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const idb = (() => { let dbP = null;
-  const open = () => dbP || (dbP = new Promise((ok, ko) => { try{ const r = indexedDB.open("neigeSB", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("rep"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }catch(e){ ko(e); } }));
-  const tx = (mode, fn) => open().then(db => new Promise((ok, ko) => { const t = db.transaction("rep", mode), st = t.objectStore("rep"), q = fn(st);
+  // version 2 : magasin « hist » en plus (historique météo, gardé sans limite de durée)
+  const open = () => dbP || (dbP = new Promise((ok, ko) => { try{ const r = indexedDB.open("neigeSB", 2);
+    r.onupgradeneeded = () => { const db = r.result; ["rep", "hist"].forEach(n => { if(!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); };
+    r.onblocked = () => ko(new Error("mémoire occupée par un autre onglet"));
+    r.onsuccess = () => { const db = r.result; db.onversionchange = () => db.close(); ok(db); }; r.onerror = () => ko(r.error); }catch(e){ ko(e); } }));
+  const tx = (mode, fn, store = "rep") => open().then(db => new Promise((ok, ko) => { const t = db.transaction(store, mode), st = t.objectStore(store), q = fn(st);
     t.oncomplete = () => ok(q && q.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
   return {
     get: k => tx("readonly", st => st.get(k)).catch(() => null),
     put: (k, v) => tx("readwrite", st => st.put(v, k)).catch(() => null),
+    hget: k => tx("readonly", st => st.get(k), "hist").catch(() => null),
+    hput: (k, v) => tx("readwrite", st => st.put(v, k), "hist").catch(() => null),
     prune: () => open().then(db => new Promise(ok => { const t = db.transaction("rep", "readwrite"), st = t.objectStore("rep"), c = st.openCursor();
       c.onsuccess = () => { const cur = c.result; if(!cur){ ok(); return; } if(!cur.value || Date.now() - cur.value.t > NET.keep) cur.delete(); cur.continue(); };
       t.onerror = () => ok(); })).catch(() => null)
@@ -3782,6 +3852,24 @@ const INFO = {
     Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
     d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
     calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
+  hist: ["Historique météo", `<p>Météo passée heure par heure, depuis 1980, aux ${ALTS.length} points d'altitude de ${DOM.name} :
+    réanalyse <b>ERA5</b> du centre européen (ECMWF), servie par les archives d'Open-Meteo. Une réanalyse rejoue le passé avec un modèle
+    météo nourri de toutes les observations disponibles (stations, ballons, satellites) : c'est la référence pour comparer des saisons
+    entre elles.</p><ul><li>Maille de 9 à 25 km : comme pour les prévisions, la température est corrigée pour l'altitude de chaque point,
+    mais pas l'humidité. Les valeurs donnent les <b>tendances</b> et les écarts entre saisons, pas la mesure exacte d'une sonde.</li>
+    <li>Les derniers jours arrivent avec environ 5 jours de retard.</li>
+    <li><b>Saisons d'hiver</b> : du 1er octobre au 30 avril ; <b>années</b> : du 1er janvier au 31 décembre. Jusqu'à 8 périodes à comparer,
+    chacune avec sa couleur.</li><li>Heures de production : température humide et vent sous les seuils des Réglages, calculées comme pour les prévisions.</li>
+    <li>Les périodes terminées sont gardées dans le téléphone : elles ne sont téléchargées qu'une fois. La période en cours est mise à jour toutes les 12 h.</li></ul>`],
+  histCum: ["Heures de production cumulées", `<p>Pour chaque période, nombre d'heures où la production était possible (température humide et vent
+    sous les seuils), additionnées depuis le 1er jour de la période. Plus la courbe monte tôt et vite, plus la saison était favorable.
+    Les courbes sont alignées sur la date (1er novembre avec 1er novembre…). Touchez le graphique pour lire les valeurs d'un jour.
+    La phrase au-dessus compare la période en cours aux autres périodes choisies, à la même date.</p>`],
+  histSum: ["Bilan par période", `<p>Totaux et moyennes de chaque période, à l'altitude choisie : heures de production possibles, nombre de
+    jours avec au moins 8 h de production, premier de ces jours, températures moyennes de l'air et humide, humidité, précipitations
+    (pluie et neige, en eau), neige tombée et plus grande hauteur de neige au sol (neige naturelle calculée par le modèle). La ligne
+    « Moyenne » ne compte que les périodes terminées. Le bouton exporte toutes les valeurs jour par jour, pour toutes les altitudes
+    (tableur, séparateur « ; »).</p>`],
   local: ["Correction locale : nuages et relief", `<p>Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. Sur le terrain,
     deux effets changent la température près de la neige :</p><ul><li><b>La nuit</b> (et au lever ou au coucher du soleil), par <b>ciel clair</b> et
     <b>vent faible</b>, la neige perd sa chaleur vers le ciel et l'air près du sol se refroidit plus que dans la maille ; l'air froid descend et
@@ -3907,9 +3995,322 @@ document.addEventListener("click", ev => {
 document.addEventListener("keydown", ev => { if(ev.key === "Escape") closeBubble(); });
 addEventListener("resize", closeBubble);
 
+/* ---------- Historique météo : saisons et années passées (réanalyse ERA5, archives Open-Meteo) ---------- */
+// Une demande par période (saison d'hiver du 1er octobre au 30 avril, ou année civile), pour tous les points d'altitude à la fois,
+// heure par heure : température, humidité, vent, précipitations, neige tombée, hauteur de neige. Les périodes terminées sont gardées
+// dans le téléphone (IndexedDB) sans limite de durée ; la période en cours est redemandée au bout de 12 h.
+const HIST_API = "https://archive-api.open-meteo.com/v1/archive";
+const HIST_HOURLY = "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,snowfall,snow_depth";
+const HIST_FIRST = 1980, HIST_MAX = 8, HIST_SHOW = 12, HIST_REFRESH = 12 * 3600e3;
+const HIST_COLS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];   // ordre fixe, validé (fond sombre)
+const STORE_HIST = domKey("neigeSB.historique");
+const HIST_VARS = [
+  {id:"H", lab:"Heures de production par jour", short:"Production", unit:"h", agg:"sum", d:0},
+  {id:"Tw", lab:"Température humide moyenne", short:"Humide moy.", unit:"°C", agg:"mean", d:1},
+  {id:"Twn", lab:"Température humide la plus basse", short:"Humide min.", unit:"°C", agg:"mean", d:1},
+  {id:"T", lab:"Température de l'air moyenne", short:"Air moy.", unit:"°C", agg:"mean", d:1},
+  {id:"Tn", lab:"Température de l'air la plus basse", short:"Air min.", unit:"°C", agg:"mean", d:1},
+  {id:"Tx", lab:"Température de l'air la plus haute", short:"Air max.", unit:"°C", agg:"mean", d:1},
+  {id:"RH", lab:"Humidité moyenne", short:"Humidité", unit:"%", agg:"mean", d:0},
+  {id:"W", lab:"Vent moyen", short:"Vent", unit:"km/h", agg:"mean", d:0},
+  {id:"P", lab:"Précipitations (cumul)", short:"Précip.", unit:"mm", agg:"sum", cum:true, d:0},
+  {id:"S", lab:"Neige tombée (cumul)", short:"Neige tombée", unit:"cm", agg:"sum", cum:true, d:0},
+  {id:"SD", lab:"Hauteur de neige au sol", short:"Neige au sol", unit:"cm", agg:"max", d:0}
+];
+const hist = Object.assign({mode: "saison", sel: {saison: null, annee: null}, v: "Tw", smooth: true, avg: false, all: false}, loadJSON(STORE_HIST) || {});
+if(!hist.slot || !hist.slot.saison) hist.slot = {saison: {}, annee: {}};   // couleur de chaque période : gardée tant qu'elle est choisie
+const histData = new Map();    // clé de période → données (ou {err})
+let histBusy = false, histMsg = "", histPick = {cum: null, var: null};
+function histSave(){ saveJSON(STORE_HIST, {mode: hist.mode, sel: hist.sel, v: hist.v, smooth: hist.smooth, avg: hist.avg, slot: hist.slot}); }
+function histToday(){ try{ return new Intl.DateTimeFormat("fr-CA", {timeZone: "Europe/Paris"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0, 10); } }
+function dUTC(k){ const [y, m, d] = k.split("-").map(Number); return Date.UTC(y, m - 1, d); }
+function kUTC(ms){ return new Date(ms).toISOString().slice(0, 10); }
+// périodes proposées, de la plus récente à la plus ancienne
+function histPeriods(mode){
+  const today = histToday(), y = +today.slice(0, 4), out = [];
+  if(mode === "saison"){
+    for(let s = (today.slice(5) >= "10-02" ? y : y - 1); s >= HIST_FIRST; s--){
+      const end = `${s + 1}-04-30`;
+      out.push({key: "S" + s, lab: `${s}-${String(s + 1).slice(2)}`, long: `saison ${s}-${s + 1}`, start: `${s}-10-01`, end, cur: end >= today});
+    }
+  } else {
+    for(let a = (today.slice(5) >= "01-02" ? y : y - 1); a >= HIST_FIRST; a--)
+      out.push({key: "A" + a, lab: String(a), long: `année ${a}`, start: `${a}-01-01`, end: `${a}-12-31`, cur: `${a}-12-31` >= today});
+  }
+  return out;
+}
+function histSel(){ const P = histPeriods(hist.mode), keys = P.map(p => p.key);
+  if(!Array.isArray(hist.sel[hist.mode])) hist.sel[hist.mode] = keys.slice(0, 5);   // par défaut : les 5 plus récentes
+  hist.sel[hist.mode] = hist.sel[hist.mode].filter(k => keys.includes(k)).slice(0, HIST_MAX);
+  const sl = hist.slot[hist.mode]; Object.keys(sl).forEach(k => { if(!hist.sel[hist.mode].includes(k)) delete sl[k]; });
+  return hist.sel[hist.mode].map(k => P.find(p => p.key === k)); }
+function histColor(key){   // couleur fixe tant que la période reste choisie (une période enlevée ne repeint pas les autres)
+  const sl = hist.slot[hist.mode];
+  if(sl[key] == null){ const used = new Set(Object.values(sl)); let s = 0; while(used.has(s)) s++; sl[key] = s % HIST_COLS.length; }
+  return HIST_COLS[sl[key]];
+}
+// position d'un jour dans la période (année de référence sans 29 février) ; le 29 février n'a pas de place (compté dans les totaux)
+function histLen(mode){ return mode === "saison" ? 212 : 365; }
+function histIdx(mode, k){
+  const m = +k.slice(5, 7), md = k.slice(5);
+  if(md === "02-29") return null;
+  const ref = mode === "saison" ? (m >= 10 ? 2001 : 2002) : 2001, start = mode === "saison" ? Date.UTC(2001, 9, 1) : Date.UTC(2001, 0, 1);
+  const i = Math.round((Date.UTC(ref, m - 1, +k.slice(8, 10)) - start) / 864e5);
+  return i >= 0 && i < histLen(mode) ? i : null;
+}
+function histIdxLabel(mode, i){ const k = kUTC((mode === "saison" ? Date.UTC(2001, 9, 1) : Date.UTC(2001, 0, 1)) + i * 864e5); return +k.slice(8) + " " + MOIS_ABR[+k.slice(5, 7) - 1]; }
+function histURL(p, end){
+  return HIST_API + "?" + ["latitude=" + ALTS.map(a => a.lat).join(","), "longitude=" + ALTS.map(a => a.lon).join(","),
+    "elevation=" + ALTS.map(a => a.alt).join(","), "start_date=" + p.start, "end_date=" + end, "hourly=" + HIST_HOURLY,
+    "timezone=Europe%2FParis"].join("&");
+}
+// réponse → par point : heures (température humide ×10 et vent, pour les heures de production) et valeurs par jour
+function histParse(json){
+  const arr = [].concat(json);
+  if(arr.length !== ALTS.length || !arr[0].hourly) throw new Error("réponse incomplète");
+  const time = arr[0].hourly.time, days = [], ranges = [];
+  time.forEach((t, j) => { const k = t.slice(0, 10); if(!days.length || days[days.length - 1] !== k){ days.push(k); ranges.push([j, j + 1]); } else ranges[ranges.length - 1][1] = j + 1; });
+  const pts = arr.map((p, ai) => {
+    const h = p.hourly, P = pressureAt(ALTS[ai].alt), n = time.length, tw = new Array(n), w = new Array(n);
+    for(let j = 0; j < n; j++){ const T = h.temperature_2m[j], RH = h.relative_humidity_2m[j];
+      tw[j] = T == null || RH == null ? null : Math.round(wetBulb(T, RH, P) * 10); w[j] = h.wind_speed_10m[j] == null ? null : Math.round(h.wind_speed_10m[j]); }
+    const D = {T: [], Tn: [], Tx: [], RH: [], Tw: [], Twn: [], W: [], P: [], S: [], SD: []};
+    ranges.forEach(([a, b]) => {
+      const T = h.temperature_2m.slice(a, b).filter(x => x != null), ok = T.length >= (b - a) * 0.75;
+      const tws = tw.slice(a, b).filter(x => x != null).map(x => x / 10), sum = arr => { const v = arr.slice(a, b).filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) : null; };
+      const sd = h.snow_depth.slice(a, b).filter(x => x != null);
+      D.T.push(ok ? mean(T) : null); D.Tn.push(ok ? Math.min(...T) : null); D.Tx.push(ok ? Math.max(...T) : null);
+      D.RH.push(ok ? mean(h.relative_humidity_2m.slice(a, b)) : null); D.Tw.push(ok && tws.length ? mean(tws) : null); D.Twn.push(ok && tws.length ? Math.min(...tws) : null);
+      D.W.push(ok ? mean(h.wind_speed_10m.slice(a, b)) : null); D.P.push(ok ? sum(h.precipitation) : null); D.S.push(ok ? sum(h.snowfall) : null);
+      D.SD.push(ok && sd.length ? Math.max(...sd) * 100 : null);
+    });
+    return {tw, w, D};
+  });
+  // jours sans données en fin de période (la réanalyse a environ 5 jours de retard) : retirés
+  let n = days.length; while(n > 0 && pts.every(p => p.D.T[n - 1] == null)) n--;
+  if(n < days.length){ days.length = n; ranges.length = n; pts.forEach(p => Object.keys(p.D).forEach(k => p.D[k].length = n)); }
+  return {days, ranges, pts};
+}
+async function histFetch(p){
+  const today = histToday(), yest = kUTC(dUTC(today) - 864e5), end = p.end < yest ? p.end : yest;
+  const ck = "hist|" + DOM.id + "|" + ALTS.map(a => a.alt).join(",") + "|" + p.key, mem = await idb.hget(ck);
+  if(mem && mem.data && (mem.done || Date.now() - mem.t < HIST_REFRESH)) return Object.assign({src: "mémoire"}, mem.data);
+  let last = null;
+  for(let k = 0; k < 3; k++){
+    try{
+      const r = await fetchJSONText(histURL(p, end), 90000), data = histParse(r.body);
+      // période terminée depuis plus de 10 jours : définitive (gardée sans limite)
+      idb.hput(ck, {t: Date.now(), done: dUTC(p.end) < dUTC(today) - 10 * 864e5, data});
+      return Object.assign({src: "réseau"}, data);
+    }catch(e){
+      last = e;
+      if(e.kind === "minute"){ histMsg = "Limite de demandes par minute atteinte : nouvel essai dans une minute…"; renderHistStatus(); await sleep(NET.minuteWait); continue; }
+      if(e.kind === "day" || e.kind === "hour" || e.kind === "data") break;
+      await sleep(2000 * (k + 1));
+    }
+  }
+  if(mem && mem.data) return Object.assign({src: "secours", err: last.message}, mem.data);
+  throw last;
+}
+async function histLoad(){
+  if(histBusy) return;
+  const todo = histSel().filter(p => !histData.has(p.key) || histData.get(p.key).err);
+  if(!todo.length){ renderHist(); return; }
+  histBusy = true; let done = 0;
+  await runPool(todo, 2, async p => {
+    histMsg = `Chargement : ${todo.map(x => x.lab).join(", ")} (${done}/${todo.length})…`; renderHistStatus();
+    try{ histData.set(p.key, await histFetch(p)); }catch(e){ histData.set(p.key, {err: e.message || String(e)}); }
+    done++; histMsg = `Chargement : ${done}/${todo.length}…`; renderHistStatus();
+  });
+  histBusy = false; histMsg = ""; renderHist();
+  if(histSel().some(p => !histData.has(p.key))) histLoad();   // choix modifié pendant le chargement
+}
+// heures de production d'un jour (réglages actuels : température humide et vent)
+function histDayH(pt, rg){ let n = 0; const thr = Math.round(settings.tw * 10);
+  for(let j = rg[0]; j < rg[1]; j++) if(pt.tw[j] != null && pt.tw[j] <= thr && (pt.w[j] == null || pt.w[j] <= settings.wind)) n++; return n; }
+// valeurs par jour d'une période, alignées sur l'axe (null : pas de donnée) ; 29 février compté dans les totaux seulement
+function histSeries(p, vid, ai){
+  const d = histData.get(p.key), N = histLen(hist.mode), out = new Array(N).fill(null);
+  if(!d || d.err) return out;
+  const pt = d.pts[ai];
+  d.days.forEach((k, di) => { const i = histIdx(hist.mode, k), v = vid === "H" ? histDayH(pt, d.ranges[di]) : pt.D[vid][di];
+    if(i == null){ if(vid === "H" || vid === "P" || vid === "S"){ const i0 = histIdx(hist.mode, kUTC(dUTC(k) - 864e5)); if(i0 != null && out[i0] != null && v != null) out[i0] += v; } return; }
+    out[i] = v; });
+  return out;
+}
+function cumul(a){ let s = 0, seen = false; const last = a.reduce((l, v, i) => v != null ? i : l, -1);
+  return a.map((v, i) => { if(i > last) return null; if(v != null){ s += v; seen = true; } return seen ? s : null; }); }
+function smooth7(a){ return a.map((v, i) => { if(v == null) return null; const w = []; for(let k = i - 3; k <= i + 3; k++) if(a[k] != null) w.push(a[k]); return mean(w); }); }
+function histDate(k){ return +k.slice(8) + " " + MOIS_ABR[+k.slice(5, 7) - 1]; }
+function histFmt(v, V){ if(v == null) return "—"; return V.unit === "°C" ? temp(v) : num(v, V.d) + " " + V.unit; }
+
+/* graphique en lignes : une ligne par période, réticule et valeurs au toucher */
+function histChart(elId, series, o){
+  const el = document.getElementById(elId), N = o.N, Wd = Math.max(300, el.clientWidth || 340), Hh = 230, L = 40, R = 46, T = 12, B = 24;
+  const vals = series.flatMap(s => s.vals.filter(v => v != null));
+  if(!vals.length){ el.innerHTML = `<p class="muted small">Pas encore de données.</p>`; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals); if(o.zero) lo = Math.min(0, lo);
+  if(hi - lo < 1){ hi += 0.5; lo -= 0.5; }
+  const step = niceStep((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = i => L + i / (N - 1) * (Wd - L - R), y = v => T + (hi - v) / (hi - lo) * (Hh - T - B);
+  let s = "";
+  for(let v = lo; v <= hi + 1e-9; v += step) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#223040"/>` +
+    `<text x="${L - 5}" y="${(y(v) + 3.5).toFixed(1)}" fill="#8597ab" font-size="10" text-anchor="end">${num(v, step < 1 ? 1 : 0)}</text>`;
+  if(o.thr != null && o.thr > lo && o.thr < hi) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(o.thr)}" y2="${y(o.thr)}" stroke="#b3c1d0" stroke-dasharray="5 4" stroke-width="1"/>`;
+  o.ticks.forEach(t => { s += `<line x1="${x(t.i).toFixed(1)}" x2="${x(t.i).toFixed(1)}" y1="${T}" y2="${Hh - B}" stroke="#1b2734"/>` +
+    `<text x="${(x(t.i) + 3).toFixed(1)}" y="${Hh - 8}" fill="#8597ab" font-size="10">${t.lab}</text>`; });
+  s += `<text x="4" y="${T + 2}" fill="#8597ab" font-size="9">${o.unit}</text>`;
+  const path = a => { let d = "", pen = false; a.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); pen = true; }); return d; };
+  series.forEach(se => { s += `<path d="${path(se.vals)}" fill="none" stroke="${se.col}" stroke-width="${se.bold ? 2.6 : 2}" stroke-linejoin="round"${se.dash ? ' stroke-dasharray="6 4"' : ""}/>`; });
+  // noms en bout de ligne (écartés s'ils se chevauchent)
+  const ends = series.map(se => { const i = se.vals.reduce((l, v, k) => v != null ? k : l, -1); return i < 0 ? null : {se, i, yy: y(se.vals[i])}; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+  for(let k = 1; k < ends.length; k++) if(ends[k].yy - ends[k - 1].yy < 11) ends[k].yy = ends[k - 1].yy + 11;
+  ends.forEach(e => { s += `<circle cx="${x(e.i).toFixed(1)}" cy="${y(e.se.vals[e.i]).toFixed(1)}" r="3" fill="${e.se.col}" stroke="#141e29" stroke-width="2"/>` +
+    `<text x="${(x(e.i) + 6).toFixed(1)}" y="${(e.yy + 3.5).toFixed(1)}" fill="#b3c1d0" font-size="10">${esc(e.se.short)}</text>`; });
+  s += `<line class="hx" x1="-10" x2="-10" y1="${T}" y2="${Hh - B}" stroke="#e8eef5" stroke-width="1"/>`;
+  s += `<rect class="hit" x="${L}" y="0" width="${Wd - L - R}" height="${Hh}" fill="transparent"/>`;
+  el.innerHTML = `<svg width="${Wd}" height="${Hh}" viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="${esc(o.aria)}">${s}</svg>`;
+  const svg = el.querySelector("svg"), hx = svg.querySelector(".hx");
+  const show = i => { i = Math.max(0, Math.min(N - 1, i)); hx.setAttribute("x1", x(i)); hx.setAttribute("x2", x(i)); histPick[o.pick] = i;
+    const rows = series.map(se => ({se, v: se.vals[i]})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
+    document.getElementById(o.pickEl).innerHTML = `<b>${histIdxLabel(hist.mode, i)}</b> : ` + (rows.length ? rows.map(r =>
+      `<span class="hp"><i style="background:${r.se.col}"></i>${esc(r.se.short)} <b>${o.fmt(r.v)}</b></span>`).join(" ") : "pas de données");
+  };
+  const at = ev => { const b = svg.getBoundingClientRect(); return Math.round((ev.clientX - b.left - L) / (Wd - L - R) * (N - 1)); };
+  svg.addEventListener("click", ev => show(at(ev)));
+  svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse") show(at(ev)); });
+  show(histPick[o.pick] != null ? histPick[o.pick] : o.def);
+}
+function niceStep(r){ const p = Math.pow(10, Math.floor(Math.log10(r || 1))), f = r / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function histTicks(){ const out = [];
+  for(let i = 0; i < histLen(hist.mode); i++){ const l = histIdxLabel(hist.mode, i); if(l.startsWith("1 ")) out.push({i, lab: l.slice(2)}); }
+  return out; }
+
+function renderHistStatus(){ const el = document.getElementById("histStatus"); if(!el) return;
+  const sel = histSel(), err = sel.filter(p => histData.has(p.key) && histData.get(p.key).err), sec = sel.filter(p => histData.has(p.key) && histData.get(p.key).src === "secours");
+  el.innerHTML = histMsg ? esc(histMsg) : (err.length ? `<span class="ko">✗ ${err.map(p => `${p.lab} : ${esc(histData.get(p.key).err)}`).join(" · ")}</span> <button type="button" class="link" id="histRetry">Réessayer</button>` : "") +
+    (sec.length ? ` <span class="sec">⚠ ${sec.map(p => p.lab).join(", ")} : pas de réponse, dernière version gardée.</span>` : ""); }
+function renderHistPicker(){
+  histSel(); const P = histPeriods(hist.mode), sel = hist.sel[hist.mode];
+  document.querySelectorAll("#histMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.hm === hist.mode));
+  const shown = hist.all ? P : P.filter((p, k) => k < HIST_SHOW || sel.includes(p.key));
+  document.getElementById("histChips").innerHTML = shown.map(p => { const on = sel.includes(p.key);
+    return `<button type="button" data-hp="${p.key}" aria-pressed="${on}"${on ? ` style="--c:${histColor(p.key)}"` : ""}>${p.lab}${p.cur ? " <small>en cours</small>" : ""}</button>`; }).join("") +
+    `<button type="button" class="link" id="histAll">${hist.all ? "Moins de choix" : `Toutes (depuis ${HIST_FIRST})`}</button>`;
+  document.getElementById("histHint").textContent = `${sel.length} ${hist.mode === "saison" ? "saison" : "année"}${sel.length > 1 ? "s" : ""} choisie${sel.length > 1 ? "s" : ""} (${HIST_MAX} au plus)` +
+    (hist.mode === "saison" ? " · saison d'hiver : 1er octobre → 30 avril" : " · année civile : 1er janvier → 31 décembre");
+}
+function renderHist(){
+  if(curTab !== "hist") return;
+  renderHistPicker(); renderHistStatus();
+  const sel = histSel(), ai = selAlt, A = ALTS[ai], N = histLen(hist.mode), ticks = histTicks();
+  const ready = sel.filter(p => histData.has(p.key) && !histData.get(p.key).err);
+  document.querySelectorAll(".histAlt").forEach(el => el.textContent = altLab(A) + (A.cls ? ` (calcul à ${A.alt} m)` : ""));
+  document.getElementById("histRes").classList.toggle("hidden", !ready.length);
+  if(!ready.length){ document.getElementById("histHead").innerHTML = sel.length ? "" : "Choisissez au moins une période."; return; }
+  const se = (vid, f) => ready.map(p => ({key: p.key, short: p.lab, long: p.long, col: histColor(p.key), bold: p.cur, vals: f(histSeries(p, vid, ai))}));
+  // 1. heures de production cumulées
+  const cum = se("H", cumul);
+  if(hist.avg && cum.length > 1) cum.push(histAvg(cum));
+  const last = cum.find(s => s.bold && !s.avg);
+  histChart("histCum", cum, {N, ticks, unit: "h", zero: true, aria: "Heures de production cumulées", pick: "cum", pickEl: "histPick1",
+    fmt: v => Math.round(v) + " h", def: last ? last.vals.reduce((l, v, k) => v != null ? k : l, 0) : N - 1});
+  // phrase d'en-tête : période en cours comparée aux autres à la même date
+  const head = document.getElementById("histHead");
+  if(last){ const i = last.vals.reduce((l, v, k) => v != null ? k : l, 0), others = cum.filter(s => s !== last && !s.avg && s.vals[i] != null), m = mean(others.map(s => s.vals[i]));
+    head.innerHTML = `<b>${esc(last.long)}</b>, au ${histIdxLabel(hist.mode, i)} : <b>${Math.round(last.vals[i])} h</b> de production possible à ${altLab(A)}` +
+      (others.length ? ` · moyenne des autres périodes choisies à la même date : <b>${Math.round(m)} h</b> (${others.map(s => `${s.short} : ${Math.round(s.vals[i])} h`).join(", ")}).` : ".");
+  } else head.innerHTML = `${ready.length} période${ready.length > 1 ? "s" : ""} à ${altLab(A)}.`;
+  document.getElementById("histLegend1").innerHTML = histLegend(cum);
+  // 2. variable au choix
+  const V = HIST_VARS.find(v => v.id === hist.v) || HIST_VARS[0];
+  document.getElementById("histVars").innerHTML = HIST_VARS.map(v => `<button type="button" data-hv="${v.id}" aria-pressed="${v.id === V.id}">${v.short}</button>`).join("");
+  document.getElementById("histSmooth").checked = hist.smooth; document.getElementById("histSmooth").disabled = !!V.cum;
+  document.getElementById("histAvg").checked = hist.avg;
+  document.querySelectorAll(".histVarName").forEach(el => el.textContent = V.lab.toLowerCase());
+  const vs = se(V.id, a => V.cum ? cumul(a) : hist.smooth ? smooth7(a) : a);
+  if(hist.avg && vs.length > 1) vs.push(histAvg(vs));
+  histChart("histVar", vs, {N, ticks, unit: V.unit, zero: V.agg === "sum" || V.id === "SD", thr: V.id === "Tw" || V.id === "Twn" ? settings.tw : V.id === "W" ? settings.wind : null,
+    aria: V.lab, pick: "var", pickEl: "histPick2", fmt: v => histFmt(v, V), def: histPick.cum != null ? histPick.cum : N - 1});
+  document.getElementById("histLegend2").innerHTML = histLegend(vs) + (V.id === "Tw" || V.id === "Twn" ? `<span><i style="background:none;border-top:2px dashed #b3c1d0;height:0;border-radius:0;vertical-align:3px"></i>seuil ${temp(settings.tw)}</span>` : "");
+  // 3. par mois
+  renderHistMonths(ready, V, ai);
+  // 4. bilan par période
+  renderHistSum(ready, ai);
+}
+function histAvg(list){ const N = list[0].vals.length;
+  return {key: "moy", short: "moyenne", long: "moyenne des périodes", col: "#b3c1d0", dash: true, avg: true,
+    vals: Array.from({length: N}, (_, i) => { const v = list.map(s => s.vals[i]).filter(x => x != null); return v.length === list.length ? mean(v) : null; })}; }
+function histLegend(list){ return list.map(s => `<span><i style="background:${s.col}${s.dash ? ";opacity:.7" : ""}"></i>${esc(s.long)}</span>`).join(""); }
+function histMonthsOf(){ return hist.mode === "saison" ? [10, 11, 12, 1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; }
+function histMonthVal(d, pt, V, m){
+  const vals = []; d.days.forEach((k, di) => { if(+k.slice(5, 7) !== m) return; vals.push(V.id === "H" ? histDayH(pt, d.ranges[di]) : pt.D[V.id][di]); });
+  const v = vals.filter(x => x != null); if(!v.length) return null;
+  return V.agg === "sum" ? v.reduce((a, b) => a + b, 0) : V.agg === "max" ? Math.max(...v) : mean(v);
+}
+function renderHistMonths(ready, V, ai){
+  const M = histMonthsOf(), rows = ready.map(p => { const d = histData.get(p.key); return {p, v: M.map(m => histMonthVal(d, d.pts[ai], V, m))}; });
+  const all = rows.flatMap(r => r.v).filter(x => x != null), mx = Math.max(...all.map(Math.abs), 1e-9), shade = V.agg !== "mean" || V.id === "H";
+  const cell = v => v == null ? `<td class="muted">—</td>` : `<td${shade && v > 0 ? ` style="background:rgba(51,140,237,${(0.08 + 0.5 * v / mx).toFixed(2)})"` : ""}>${V.unit === "°C" ? num(v, 1) : num(v, V.d)}</td>`;
+  const avg = rows.length > 1 ? `<tr class="avg"><th>Moyenne</th>${M.map((m, k) => { const v = rows.map(r => r.v[k]).filter(x => x != null); return cell(v.length ? mean(v) : null); }).join("")}</tr>` : "";
+  document.getElementById("histMonths").innerHTML = `<table class="hist-t"><thead><tr><th>${V.unit}</th>${M.map(m => `<th>${MOIS_ABR[m - 1]}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr><th><i class="dot" style="background:${histColor(r.p.key)}"></i>${r.p.lab}</th>${r.v.map(cell).join("")}</tr>`).join("") + avg + `</tbody></table>`;
+}
+function histStats(p, ai){
+  const d = histData.get(p.key), pt = d.pts[ai], H = d.days.map((k, di) => histDayH(pt, d.ranges[di]));
+  const sum = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) : null; };
+  const firstK = H.findIndex(h => h >= 8);
+  return {H: sum(H), d8: H.filter(h => h >= 8).length, first: firstK >= 0 ? d.days[firstK] : null, T: mean(pt.D.T), Tw: mean(pt.D.Tw), RH: mean(pt.D.RH),
+    P: sum(pt.D.P), S: sum(pt.D.S), SD: pt.D.SD.some(x => x != null) ? Math.max(...pt.D.SD.filter(x => x != null)) : null, n: d.days.length,
+    to: d.days[d.days.length - 1], partial: p.cur || d.days[d.days.length - 1] < p.end};
+}
+function renderHistSum(ready, ai){
+  const S = ready.map(p => ({p, s: histStats(p, ai)}));
+  const row = (lab, s, dot) => `<tr><th>${dot ? `<i class="dot" style="background:${dot}"></i>` : ""}${lab}${s.partial ? `<small>jusqu'au ${histDate(s.to)}</small>` : ""}</th>` +
+    `<td><b>${s.H == null ? "—" : Math.round(s.H)}</b></td><td>${s.d8 == null ? "—" : Math.round(s.d8)}</td><td>${s.first ? histDate(s.first) : "—"}</td>` +
+    `<td>${temp(s.T)}</td><td>${temp(s.Tw)}</td><td>${rhTxt(s.RH)}</td><td>${s.P == null ? "—" : Math.round(s.P)}</td><td>${s.S == null ? "—" : Math.round(s.S)}</td><td>${s.SD == null ? "—" : Math.round(s.SD)}</td></tr>`;
+  let body = S.map(x => row(x.p.lab, x.s, histColor(x.p.key))).join("");
+  const done = S.filter(x => !x.s.partial);
+  if(done.length > 1){ const m = k => mean(done.map(x => x.s[k])); body += row(`Moyenne (${done.length} terminées)`, {H: m("H"), d8: m("d8"), first: null, T: m("T"), Tw: m("Tw"), RH: m("RH"), P: m("P"), S: m("S"), SD: m("SD")}); }
+  document.getElementById("histSum").innerHTML = `<table class="hist-t sum"><thead><tr><th>Période</th><th>Heures de production</th><th>Jours d'au moins 8 h</th><th>1er jour d'au moins 8 h</th>` +
+    `<th>Air moyen</th><th>Humide moyenne</th><th>Humidité</th><th>Précip. (mm)</th><th>Neige tombée (cm)</th><th>Neige au sol max (cm)</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+function histExport(){
+  const sel = histSel().filter(p => histData.has(p.key) && !histData.get(p.key).err); if(!sel.length) return;
+  const head = ["date", "periode", "tranche", "altitude_calcul_m", "air_moy_C", "air_min_C", "air_max_C", "humide_moy_C", "humide_min_C", "humidite_pct", "vent_kmh", "precip_mm", "neige_tombee_cm", "neige_sol_cm", "heures_production"];
+  const f = v => v == null ? "" : String(Math.round(v * 10) / 10).replace(".", ",");
+  const lines = [head.join(";")];
+  sel.forEach(p => { const d = histData.get(p.key); ALTS.forEach((A, ai) => { const pt = d.pts[ai];
+    d.days.forEach((k, di) => lines.push([k, p.lab, A.cls || A.alt, A.alt, f(pt.D.T[di]), f(pt.D.Tn[di]), f(pt.D.Tx[di]), f(pt.D.Tw[di]), f(pt.D.Twn[di]), f(pt.D.RH[di]), f(pt.D.W[di]),
+      f(pt.D.P[di]), f(pt.D.S[di]), f(pt.D.SD[di]), histDayH(pt, d.ranges[di])].join(";"))); }); });
+  const blob = new Blob(["﻿" + lines.join("\n")], {type: "text/csv;charset=utf-8"}), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `historique_${DOM.id}_${hist.mode}_${sel.map(p => p.lab).join("_")}.csv`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+document.getElementById("histMode").addEventListener("click", ev => { const b = ev.target.closest("button[data-hm]"); if(!b) return;
+  hist.mode = b.dataset.hm; histPick = {cum: null, var: null}; histSave(); renderHist(); histLoad(); });
+document.getElementById("histChips").addEventListener("click", ev => {
+  if(ev.target.closest("#histAll")){ hist.all = !hist.all; renderHistPicker(); return; }
+  const b = ev.target.closest("button[data-hp]"); if(!b) return;
+  const sel = hist.sel[hist.mode], k = b.dataset.hp, i = sel.indexOf(k);
+  if(i >= 0){ sel.splice(i, 1); delete hist.slot[hist.mode][k]; }
+  else if(sel.length >= HIST_MAX){ histMsg = `${HIST_MAX} périodes au plus : enlevez-en une d'abord.`; renderHistStatus(); setTimeout(() => { if(histMsg.startsWith(String(HIST_MAX))){ histMsg = ""; renderHistStatus(); } }, 4000); return; }
+  else { sel.push(k); histColor(k); }
+  histSave(); renderHist(); histLoad(); });
+document.getElementById("histPresets").addEventListener("click", ev => { const b = ev.target.closest("button[data-hn]"); if(!b) return;
+  const P = histPeriods(hist.mode), n = +b.dataset.hn; hist.sel[hist.mode] = P.slice(0, n).map(p => p.key); hist.slot[hist.mode] = {}; hist.sel[hist.mode].forEach(histColor);
+  histSave(); renderHist(); histLoad(); });
+document.getElementById("histVars").addEventListener("click", ev => { const b = ev.target.closest("button[data-hv]"); if(!b) return; hist.v = b.dataset.hv; histSave(); renderHist(); });
+document.getElementById("histSmooth").addEventListener("change", e => { hist.smooth = e.target.checked; histSave(); renderHist(); });
+document.getElementById("histAvg").addEventListener("change", e => { hist.avg = e.target.checked; histSave(); renderHist(); });
+document.getElementById("histStatus").addEventListener("click", ev => { if(ev.target.closest("#histRetry")){ histSel().forEach(p => { if(histData.has(p.key) && histData.get(p.key).err) histData.delete(p.key); }); histLoad(); } });
+document.getElementById("histExport").addEventListener("click", histExport);
+let histResizeT = null;
+addEventListener("resize", () => { clearTimeout(histResizeT); histResizeT = setTimeout(() => { if(curTab === "hist") renderHist(); }, 200); });
+
 /* ---------- Onglets ---------- */
 const STORE_TAB = "neigeSB.onglet";
-const TABS = ["resume", "cal", "graphs", "tables", "simu", "reglages"];
+const TABS = ["resume", "cal", "graphs", "tables", "hist", "simu", "reglages"];
 const NO_ALT_TABS = ["simu", "reglages"];   // onglets où le choix d'altitude ne sert pas
 let curTab = "resume";
 function showTab(t, scrollTop){
@@ -3923,6 +4324,7 @@ function showTab(t, scrollTop){
   });
   document.getElementById("altBox").classList.toggle("hidden", NO_ALT_TABS.includes(t));   // l'altitude ne sert pas ici
   if(t === "simu") renderSimu();
+  if(t === "hist"){ renderHist(); histLoad(); }
   if(t === "graphs"){ document.getElementById("spagScroll").scrollLeft = spagScrollX;
     if(results && graphHour != null) pickHour(graphHour, null, true); }   // tous les graphiques montrent l'heure choisie
   if(scrollTop) scrollTo({top: 0});
@@ -3939,7 +4341,7 @@ document.querySelector(".tabbar").addEventListener("keydown", ev => {   // flèc
 /* ---------- Réglages ---------- */
 function syncInputs(){ document.getElementById("inTw").value = settings.tw; document.getElementById("inWind").value = settings.wind; }
 function applySettings(){
-  saveJSON(STORE_KEY, settings);
+  saveJSON(STORE_KEY, settings); renderHist();
   if(results){ analyse(); }
   render();
 }
@@ -3992,7 +4394,7 @@ function setupHomeIcon(){
 document.getElementById("btnCalc").addEventListener("click", () => calculate(false));
 document.getElementById("alts").addEventListener("click", ev => {
   const b = ev.target.closest("button[data-alt]"); if(!b) return;
-  selAlt = +b.dataset.alt; saveJSON(STORE_ALT, ALTS[selAlt].alt); render();
+  selAlt = +b.dataset.alt; saveJSON(STORE_ALT, ALTS[selAlt].alt); render(); renderHist();
 });
 document.getElementById("tfBox").addEventListener("click", ev => {
   const c = ev.target.closest("button[data-tf]"), p = ev.target.closest("button[data-tfp]");

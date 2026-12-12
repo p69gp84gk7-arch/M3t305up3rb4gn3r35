@@ -172,6 +172,37 @@ choisir les lignes du tableau : un bouton par modèle disponible, et des choix t
 calcul, Ensembles, Déterministes, Météo-France). Le choix est gardé dans le téléphone. Il ne change pas le
 calcul (qui se règle dans Réglages › Modèles utilisés).
 
+## Historique météo (onglet « Historique »)
+
+Météo passée heure par heure, depuis 1980, aux points d'altitude du domaine choisi. La source est la réanalyse **ERA5** du centre européen (ECMWF), servie par les archives d'Open-Meteo (`archive-api.open-meteo.com`).
+
+**Ce qu'on peut faire :**
+- **Choisir les périodes.** Ce sont des saisons d'hiver (1er octobre → 30 avril) ou des années civiles. On peut en comparer jusqu'à 8, chacune garde sa couleur. Des raccourcis choisissent les 3, 5 ou 8 dernières ; « Toutes (depuis 1980) » montre les plus anciennes.
+- **Heures de production cumulées.** Le graphique montre les heures où la température humide et le vent étaient sous les seuils des Réglages. Les courbes sont alignées sur la date. Une phrase compare la période en cours aux autres, à la même date.
+- **Comparer une variable.** On choisit parmi :
+  - les heures de production par jour ;
+  - la température humide (moyenne, plus basse) ;
+  - la température de l'air (moyenne, plus basse, plus haute) ;
+  - l'humidité et le vent ;
+  - les précipitations et la neige tombée (en cumul) ;
+  - la hauteur de neige au sol.
+
+  Deux options : courbe lissée sur 7 jours et moyenne des périodes.
+- **Lire les valeurs.** On touche le graphique pour lire les valeurs d'un jour.
+- **Par mois.** Un tableau mois par mois donne la variable choisie, avec la moyenne.
+- **Bilan par période.** Il donne :
+  - les heures de production et les jours d'au moins 8 h, avec le premier de ces jours ;
+  - les températures moyennes ;
+  - l'humidité, les précipitations et la neige tombée ;
+  - la plus grande hauteur de neige au sol.
+
+  Il se termine par la moyenne des périodes terminées.
+- **Export CSV.** Il donne toutes les valeurs jour par jour, pour toutes les altitudes (séparateur `;`).
+
+**Chargement.** Il y a une demande par période, pour toutes les altitudes à la fois. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
+
+**Limites.** La maille fait 9 à 25 km. Comme pour les prévisions, la température est corrigée pour l'altitude, mais pas l'humidité. L'historique montre les tendances et les écarts entre saisons, pas la valeur exacte d'une sonde.
+
 ## Simulateur de température humide
 
 Onglet **Simulateur** (fonctionne sans calcul ni connexion) :

@@ -190,6 +190,20 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .hist-opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 6px;color:var(--ink2)}
 .hist-opts label{display:flex;align-items:center;gap:6px;min-height:36px}
 .hist-chart{width:100%;overflow:hidden;touch-action:pan-y}
+.hist-tools{position:sticky;top:0;z-index:20;display:flex;flex-wrap:nowrap;align-items:center;gap:5px;margin:10px 0 0;padding:6px 8px;
+  background:rgba(11,18,26,.94);border:1px solid var(--line);border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hist-tools button[data-ht]{min-height:38px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:.82rem;white-space:nowrap}
+.hist-tools .info{flex:0 0 auto}
+@media (max-width:440px){.hist-tools .lab{display:none}.hist-tools button[data-ht]{padding:3px 7px;font-size:.74rem;letter-spacing:-.01em;flex:1 1 auto;min-width:0}}
+.hist-tools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+@media (min-width:1100px){.hist-tools{top:64px}}
+.hist-meas:empty{display:none}
+.hist-meas{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink2);line-height:1.5}
+.hist-meas .mt{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px}
+.hist-meas table{width:100%}
+.hist-meas td,.hist-meas th{padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums}
+.hist-meas td:first-child,.hist-meas th:first-child{text-align:left}
+.hist-opts select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:2px 6px;font-size:.88rem}
 .hist-chart svg{display:block}
 .hist-pick{min-height:2.6em;margin-top:4px;color:var(--ink2);line-height:1.6}
 .hist-pick .hp{white-space:nowrap;margin-right:8px}
@@ -671,25 +685,48 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
       <div class="small" id="histStatus" aria-live="polite"></div>
     </section>
     <div id="histRes" class="hidden">
+      <div class="hist-tools" id="histTools" role="group" aria-label="Outils de mesure des graphiques">
+        <span class="small muted lab">Outils :</span>
+        <button type="button" data-ht="trend" aria-pressed="false" title="Droite de tendance">📈 Tendance</button>
+        <button type="button" data-ht="minmax" aria-pressed="false" title="Plus haute et plus basse valeur">↕ Mini/maxi</button>
+        <button type="button" data-ht="measure" aria-pressed="false" title="Mesurer entre 2 dates">📏 Mesurer A→B</button>
+        <button type="button" class="info" data-info="histTools" aria-label="Explication" aria-expanded="false">i</button>
+      </div>
       <section>
         <h2>Heures de production cumulées <button type="button" class="info" data-info="histCum" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div id="histHead" class="small ink2" style="margin-bottom:6px"></div>
         <div class="hist-chart" id="histCum"></div>
         <div class="hist-pick small" id="histPick1"></div>
+        <div class="hist-meas small" id="histMeas1"></div>
         <div class="legend" id="histLegend1"></div>
       </section>
       <section>
         <h2>Comparer : <span class="histVarName"></span></h2>
         <div class="presets hist-vars" id="histVars"></div>
-        <div class="hist-opts small"><label><input type="checkbox" id="histSmooth"> lissé sur 7 jours</label>
+        <div class="hist-opts small"><label>Courbe lissée (moyenne mobile)
+          <select id="histSmooth"><option value="0">non</option><option value="7">7 jours</option><option value="15">15 jours</option><option value="30">30 jours</option></select></label>
           <label><input type="checkbox" id="histAvg"> moyenne des périodes</label></div>
         <div class="hist-chart" id="histVar"></div>
         <div class="hist-pick small" id="histPick2"></div>
+        <div class="hist-meas small" id="histMeas2"></div>
         <div class="legend" id="histLegend2"></div>
       </section>
       <section>
         <h2>Par mois : <span class="histVarName"></span></h2>
         <div class="tbl-wrap" id="histMonths"></div>
+      </section>
+      <section id="secHistTrend">
+        <h2>Tendance sur plusieurs années <button type="button" class="info" data-info="histTrend" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <div class="small muted">Une valeur par période, sur de nombreuses années, avec la droite de tendance : l'hiver se réchauffe-t-il,
+          perd-elle des heures de production ?</div>
+        <div class="presets hist-vars" id="histTrInd"></div>
+        <div class="hist-opts small"><label>Partie de la période <select id="histTrMon"></select></label>
+          <label>Depuis <select id="histTrN"><option value="10">10 ans</option><option value="20">20 ans</option><option value="30">30 ans</option><option value="99">1980</option></select></label></div>
+        <div class="small" id="histTrLoad"></div>
+        <div class="hist-chart" id="histTrChart"></div>
+        <div class="hist-pick small" id="histTrPick"></div>
+        <div class="hist-meas small" id="histTrTxt"></div>
+        <details class="small"><summary>Valeurs par période (tableau)</summary><div class="tbl-wrap" id="histTrTbl"></div></details>
       </section>
       <section>
         <h2>Bilan par période <button type="button" class="info" data-info="histSum" aria-label="Explication" aria-expanded="false">i</button></h2>
@@ -3865,6 +3902,22 @@ const INFO = {
     sous les seuils), additionnées depuis le 1er jour de la période. Plus la courbe monte tôt et vite, plus la saison était favorable.
     Les courbes sont alignées sur la date (1er novembre avec 1er novembre…). Touchez le graphique pour lire les valeurs d'un jour.
     La phrase au-dessus compare la période en cours aux autres périodes choisies, à la même date.</p>`],
+  histTools: ["Outils de mesure", `<ul><li><b>📈 Droite de tendance</b> : pour chaque période, la droite qui suit au mieux la courbe (méthode des
+    moindres carrés), en pointillés de la même couleur. Sa pente est donnée sous le graphique, « par mois » (30 jours) : par exemple
+    +40 h par mois de production, ou −3 °C par mois quand l'hiver s'installe.</li>
+    <li><b>↕ Mini / maxi</b> : plus haute et plus basse valeur de chaque période (triangles), avec la valeur quand il y a 4 périodes au plus.</li>
+    <li><b>📏 Mesurer entre 2 dates</b> : touchez le graphique pour placer la date A, puis la date B. Sous le graphique : valeur en A et en B,
+    écart, moyenne (ou total) entre les deux dates, et la pente de tendance sur ce seul intervalle. Les mini / maxi et les droites de tendance
+    se limitent alors à l'intervalle A → B. Touchez à nouveau pour recommencer.</li></ul>
+    <p>Les outils s'appliquent à tous les graphiques de l'onglet, y compris la tendance sur plusieurs années.</p>`],
+  histTrend: ["Tendance sur plusieurs années", `<p>Une valeur par saison (ou par année) terminée : heures de production, jours d'au moins 8 h,
+    date du premier de ces jours, températures, humidité, précipitations, neige. On peut se limiter à un mois (par exemple décembre, le
+    plus important pour l'ouverture). La droite de tendance (moindres carrés) donne l'évolution moyenne <b>par 10 ans</b>.</p>
+    <p><b>r</b> dit si les points suivent la droite : au-dessus de 0,7 (ou sous −0,7), tendance nette ; entre 0,4 et 0,7, modérée ;
+    plus près de 0, les saisons varient trop d'une année à l'autre pour conclure. Il faut au moins 20 à 30 saisons pour parler
+    d'une évolution du climat ; sur 10 saisons, la droite reflète surtout quelques hivers particuliers.</p>
+    <p>Chaque saison est téléchargée une seule fois puis gardée dans le téléphone. Open-Meteo limitant le nombre de demandes par minute,
+    charger 40 saisons prend quelques minutes la première fois.</p>`],
   histSum: ["Bilan par période", `<p>Totaux et moyennes de chaque période, à l'altitude choisie : heures de production possibles, nombre de
     jours avec au moins 8 h de production, premier de ces jours, températures moyennes de l'air et humide, humidité, précipitations
     (pluie et neige, en eau), neige tombée et plus grande hauteur de neige au sol (neige naturelle calculée par le modèle). La ligne
@@ -4020,8 +4073,12 @@ const HIST_VARS = [
 const hist = Object.assign({mode: "saison", sel: {saison: null, annee: null}, v: "Tw", smooth: true, avg: false, all: false}, loadJSON(STORE_HIST) || {});
 if(!hist.slot || !hist.slot.saison) hist.slot = {saison: {}, annee: {}};   // couleur de chaque période : gardée tant qu'elle est choisie
 const histData = new Map();    // clé de période → données (ou {err})
-let histBusy = false, histMsg = "", histPick = {cum: null, var: null};
-function histSave(){ saveJSON(STORE_HIST, {mode: hist.mode, sel: hist.sel, v: hist.v, smooth: hist.smooth, avg: hist.avg, slot: hist.slot}); }
+if(typeof hist.smooth !== "number") hist.smooth = hist.smooth === false ? 0 : 7;   // lissage : 0, 7, 15 ou 30 jours
+hist.tools = Object.assign({trend: false, minmax: false, measure: false}, hist.tools || {});
+hist.tr = Object.assign({ind: "H", mon: 0, n: 10}, hist.tr || {});
+let histBusy = false, histMsg = "", histPick = {cum: null, var: null, tr: null};
+const histMeas = {cum: {a: null, b: null}, var: {a: null, b: null}, tr: {a: null, b: null}};   // dates choisies avec « Mesurer »
+function histSave(){ saveJSON(STORE_HIST, {mode: hist.mode, sel: hist.sel, v: hist.v, smooth: hist.smooth, avg: hist.avg, slot: hist.slot, tools: hist.tools, tr: hist.tr}); }
 function histToday(){ try{ return new Intl.DateTimeFormat("fr-CA", {timeZone: "Europe/Paris"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0, 10); } }
 function dUTC(k){ const [y, m, d] = k.split("-").map(Number); return Date.UTC(y, m - 1, d); }
 function kUTC(ms){ return new Date(ms).toISOString().slice(0, 10); }
@@ -4112,15 +4169,16 @@ async function histFetch(p){
   if(mem && mem.data) return Object.assign({src: "secours", err: last.message}, mem.data);
   throw last;
 }
-async function histLoad(){
+async function histLoad(list){
   if(histBusy) return;
-  const todo = histSel().filter(p => !histData.has(p.key) || histData.get(p.key).err);
+  const todo = (list || histSel()).filter(p => !histData.has(p.key) || histData.get(p.key).err);
   if(!todo.length){ renderHist(); return; }
   histBusy = true; let done = 0;
+  const say = () => { histMsg = `Chargement des archives : ${done}/${todo.length}${todo.length <= 8 ? " (" + todo.map(x => x.lab).join(", ") + ")" : ""}…`; renderHistStatus(); };
+  say();
   await runPool(todo, 2, async p => {
-    histMsg = `Chargement : ${todo.map(x => x.lab).join(", ")} (${done}/${todo.length})…`; renderHistStatus();
     try{ histData.set(p.key, await histFetch(p)); }catch(e){ histData.set(p.key, {err: e.message || String(e)}); }
-    done++; histMsg = `Chargement : ${done}/${todo.length}…`; renderHistStatus();
+    done++; say(); if(list && done % 5 === 0) renderHist();
   });
   histBusy = false; histMsg = ""; renderHist();
   if(histSel().some(p => !histData.has(p.key))) histLoad();   // choix modifié pendant le chargement
@@ -4140,46 +4198,103 @@ function histSeries(p, vid, ai){
 }
 function cumul(a){ let s = 0, seen = false; const last = a.reduce((l, v, i) => v != null ? i : l, -1);
   return a.map((v, i) => { if(i > last) return null; if(v != null){ s += v; seen = true; } return seen ? s : null; }); }
-function smooth7(a){ return a.map((v, i) => { if(v == null) return null; const w = []; for(let k = i - 3; k <= i + 3; k++) if(a[k] != null) w.push(a[k]); return mean(w); }); }
+// moyenne mobile centrée sur n jours
+function smoothN(a, n){ if(!n) return a; const h = Math.floor(n / 2);
+  return a.map((v, i) => { if(v == null) return null; const w = []; for(let k = i - h; k <= i + h; k++) if(a[k] != null) w.push(a[k]); return mean(w); }); }
+// droite des moindres carrés : y = a + b·x ; r = corrélation (1 ou −1 : points tous alignés ; 0 : pas de lien)
+function linReg(xs, ys){ const n = xs.length; if(n < 3) return null; const mx = mean(xs), my = mean(ys); let sxy = 0, sxx = 0, syy = 0;
+  for(let k = 0; k < n; k++){ sxy += (xs[k] - mx) * (ys[k] - my); sxx += (xs[k] - mx) ** 2; syy += (ys[k] - my) ** 2; }
+  if(!sxx) return null; const b = sxy / sxx; return {b, a: my - b * mx, r: syy ? sxy / Math.sqrt(sxx * syy) : 0, n}; }
+function trendOf(vals, lo, hi){ const xs = [], ys = []; for(let i = lo; i <= hi; i++) if(vals[i] != null){ xs.push(i); ys.push(vals[i]); } return linReg(xs, ys); }
+function measRange(m, N){ return m && m.a != null && m.b != null ? [Math.min(m.a, m.b), Math.max(m.a, m.b)] : [0, N - 1]; }
+function rTxt(r){ const a = Math.abs(r); return a >= 0.7 ? "nette" : a >= 0.4 ? "modérée" : a >= 0.2 ? "faible" : "pas de tendance nette"; }
 function histDate(k){ return +k.slice(8) + " " + MOIS_ABR[+k.slice(5, 7) - 1]; }
 function histFmt(v, V){ if(v == null) return "—"; return V.unit === "°C" ? temp(v) : num(v, V.d) + " " + V.unit; }
 
 /* graphique en lignes : une ligne par période, réticule et valeurs au toucher */
 function histChart(elId, series, o){
-  const el = document.getElementById(elId), N = o.N, Wd = Math.max(300, el.clientWidth || 340), Hh = 230, L = 40, R = 46, T = 12, B = 24;
+  const el = document.getElementById(elId), N = o.N, Wd = Math.max(300, el.clientWidth || 340), Hh = 230, L = o.yfmt ? 50 : 40, R = 46, T = 14, B = 24;
+  const meas = histMeas[o.pick], tools = hist.tools, [i0, i1] = measRange(tools.measure ? meas : null, N), xlab = o.xlab || (i => histIdxLabel(hist.mode, i));
   const vals = series.flatMap(s => s.vals.filter(v => v != null));
-  if(!vals.length){ el.innerHTML = `<p class="muted small">Pas encore de données.</p>`; return; }
+  if(!vals.length){ el.innerHTML = `<p class="muted small">Pas encore de données.</p>`; if(o.measEl) document.getElementById(o.measEl).innerHTML = ""; return; }
   let lo = Math.min(...vals), hi = Math.max(...vals); if(o.zero) lo = Math.min(0, lo);
   if(hi - lo < 1){ hi += 0.5; lo -= 0.5; }
   const step = niceStep((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-  const x = i => L + i / (N - 1) * (Wd - L - R), y = v => T + (hi - v) / (hi - lo) * (Hh - T - B);
+  const x = i => L + (N > 1 ? i / (N - 1) : 0.5) * (Wd - L - R), y = v => T + (hi - v) / (hi - lo) * (Hh - T - B);
   let s = "";
+  // zone mesurée (entre les 2 dates)
+  if(tools.measure && meas.a != null){
+    if(meas.b != null) s += `<rect x="${x(i0).toFixed(1)}" y="${T}" width="${(x(i1) - x(i0)).toFixed(1)}" height="${Hh - T - B}" fill="#e8eef5" fill-opacity=".07"/>`;
+    [meas.a, meas.b].filter(v => v != null).forEach((v, k) => { s += `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${T - 4}" y2="${Hh - B}" stroke="#fab219" stroke-width="1.5"/>` +
+      `<text x="${x(v).toFixed(1)}" y="${T - 5}" fill="#fab219" font-size="9.5" font-weight="700" text-anchor="middle">${k ? "B" : "A"}</text>`; });
+  }
   for(let v = lo; v <= hi + 1e-9; v += step) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#223040"/>` +
-    `<text x="${L - 5}" y="${(y(v) + 3.5).toFixed(1)}" fill="#8597ab" font-size="10" text-anchor="end">${num(v, step < 1 ? 1 : 0)}</text>`;
+    `<text x="${L - 5}" y="${(y(v) + 3.5).toFixed(1)}" fill="#8597ab" font-size="10" text-anchor="end">${o.yfmt ? o.yfmt(v) : num(v, step < 1 ? 1 : 0)}</text>`;
   if(o.thr != null && o.thr > lo && o.thr < hi) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(o.thr)}" y2="${y(o.thr)}" stroke="#b3c1d0" stroke-dasharray="5 4" stroke-width="1"/>`;
   o.ticks.forEach(t => { s += `<line x1="${x(t.i).toFixed(1)}" x2="${x(t.i).toFixed(1)}" y1="${T}" y2="${Hh - B}" stroke="#1b2734"/>` +
-    `<text x="${(x(t.i) + 3).toFixed(1)}" y="${Hh - 8}" fill="#8597ab" font-size="10">${t.lab}</text>`; });
-  s += `<text x="4" y="${T + 2}" fill="#8597ab" font-size="9">${o.unit}</text>`;
+    `<text x="${(x(t.i) + (o.tickMid ? 0 : 3)).toFixed(1)}" y="${Hh - 8}" fill="#8597ab" font-size="10"${o.tickMid ? ' text-anchor="middle"' : ""}>${t.lab}</text>`; });
+  s += `<text x="4" y="${T}" fill="#8597ab" font-size="9">${o.unit}</text>`;
   const path = a => { let d = "", pen = false; a.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); pen = true; }); return d; };
-  series.forEach(se => { s += `<path d="${path(se.vals)}" fill="none" stroke="${se.col}" stroke-width="${se.bold ? 2.6 : 2}" stroke-linejoin="round"${se.dash ? ' stroke-dasharray="6 4"' : ""}/>`; });
+  series.forEach(se => { s += `<path d="${path(se.vals)}" fill="none" stroke="${se.col}" stroke-width="${se.thin ? 1.2 : se.bold ? 2.6 : 2}" stroke-linejoin="round"${se.dash ? ' stroke-dasharray="6 4"' : ""}${se.thin ? ' stroke-opacity=".6"' : ""}/>`;
+    if(o.dots) se.vals.forEach((v, i) => { if(v != null) s += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="${se.col}" stroke="#141e29" stroke-width="2"/>`; }); });
+  // droites de tendance (sur la zone mesurée, ou sur toute la période)
+  const real = series.filter(se => !se.avg);
+  real.forEach(se => { se.tr = null; });
+  if(tools.trend || o.forceTrend) real.forEach(se => { const r = trendOf(se.vals, i0, i1); se.tr = r; if(!r) return;
+    let a = i0, b = i1; while(a < b && se.vals[a] == null) a++; while(b > a && se.vals[b] == null) b--;
+    s += `<line x1="${x(a).toFixed(1)}" y1="${y(r.a + r.b * a).toFixed(1)}" x2="${x(b).toFixed(1)}" y2="${y(r.a + r.b * b).toFixed(1)}" stroke="${o.forceTrend ? "#e8eef5" : se.col}" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/>`; });
+  if(o.meanLine){ const v = real[0] ? mean(real[0].vals.slice(i0, i1 + 1)) : null;
+    if(v != null) s += `<line x1="${L}" x2="${Wd - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#8597ab" stroke-width="1" stroke-dasharray="1 3"/>`; }
+  // mini / maxi de chaque période (sur la zone mesurée, ou sur toute la période)
+  if(tools.minmax) real.forEach(se => { let mn = null, mx = null;
+    for(let i = i0; i <= i1; i++){ const v = se.vals[i]; if(v == null) continue; if(mn == null || v < se.vals[mn]) mn = i; if(mx == null || v > se.vals[mx]) mx = i; }
+    if(mn == null) return;
+    const lab = real.length <= 4;
+    [[mx, -1], [mn, 1]].forEach(([i, d]) => { const X = x(i), Y = y(se.vals[i]);
+      s += `<path d="M${(X - 5).toFixed(1)},${(Y + d * 9).toFixed(1)}L${(X + 5).toFixed(1)},${(Y + d * 9).toFixed(1)}L${X.toFixed(1)},${(Y + d * 3).toFixed(1)}Z" fill="${se.col}" stroke="#141e29" stroke-width="1"/>`;
+      if(lab) s += `<text x="${X.toFixed(1)}" y="${(Y + d * (d < 0 ? 12 : 19)).toFixed(1)}" fill="#e8eef5" font-size="9.5" text-anchor="middle">${esc(o.fmt(se.vals[i]))}</text>`; }); });
   // noms en bout de ligne (écartés s'ils se chevauchent)
-  const ends = series.map(se => { const i = se.vals.reduce((l, v, k) => v != null ? k : l, -1); return i < 0 ? null : {se, i, yy: y(se.vals[i])}; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
-  for(let k = 1; k < ends.length; k++) if(ends[k].yy - ends[k - 1].yy < 11) ends[k].yy = ends[k - 1].yy + 11;
-  ends.forEach(e => { s += `<circle cx="${x(e.i).toFixed(1)}" cy="${y(e.se.vals[e.i]).toFixed(1)}" r="3" fill="${e.se.col}" stroke="#141e29" stroke-width="2"/>` +
-    `<text x="${(x(e.i) + 6).toFixed(1)}" y="${(e.yy + 3.5).toFixed(1)}" fill="#b3c1d0" font-size="10">${esc(e.se.short)}</text>`; });
+  if(!o.noEnds){
+    const ends = series.map(se => { const i = se.vals.reduce((l, v, k) => v != null ? k : l, -1); return i < 0 ? null : {se, i, yy: y(se.vals[i])}; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+    for(let k = 1; k < ends.length; k++) if(ends[k].yy - ends[k - 1].yy < 11) ends[k].yy = ends[k - 1].yy + 11;
+    ends.forEach(e => { s += `<circle cx="${x(e.i).toFixed(1)}" cy="${y(e.se.vals[e.i]).toFixed(1)}" r="3" fill="${e.se.col}" stroke="#141e29" stroke-width="2"/>` +
+      `<text x="${(x(e.i) + 6).toFixed(1)}" y="${(e.yy + 3.5).toFixed(1)}" fill="#b3c1d0" font-size="10">${esc(e.se.short)}</text>`; });
+  }
   s += `<line class="hx" x1="-10" x2="-10" y1="${T}" y2="${Hh - B}" stroke="#e8eef5" stroke-width="1"/>`;
-  s += `<rect class="hit" x="${L}" y="0" width="${Wd - L - R}" height="${Hh}" fill="transparent"/>`;
+  s += `<rect class="hit" x="${L - 6}" y="0" width="${Wd - L - R + 12}" height="${Hh}" fill="transparent"/>`;
   el.innerHTML = `<svg width="${Wd}" height="${Hh}" viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="${esc(o.aria)}">${s}</svg>`;
   const svg = el.querySelector("svg"), hx = svg.querySelector(".hx");
   const show = i => { i = Math.max(0, Math.min(N - 1, i)); hx.setAttribute("x1", x(i)); hx.setAttribute("x2", x(i)); histPick[o.pick] = i;
     const rows = series.map(se => ({se, v: se.vals[i]})).filter(r => r.v != null).sort((a, b) => b.v - a.v);
-    document.getElementById(o.pickEl).innerHTML = `<b>${histIdxLabel(hist.mode, i)}</b> : ` + (rows.length ? rows.map(r =>
+    document.getElementById(o.pickEl).innerHTML = `<b>${xlab(i)}</b> : ` + (rows.length ? rows.map(r =>
       `<span class="hp"><i style="background:${r.se.col}"></i>${esc(r.se.short)} <b>${o.fmt(r.v)}</b></span>`).join(" ") : "pas de données");
   };
-  const at = ev => { const b = svg.getBoundingClientRect(); return Math.round((ev.clientX - b.left - L) / (Wd - L - R) * (N - 1)); };
-  svg.addEventListener("click", ev => show(at(ev)));
+  const at = ev => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.round((ev.clientX - b.left - L) / (Wd - L - R) * (N - 1)))); };
+  svg.addEventListener("click", ev => { const i = at(ev);
+    if(tools.measure){ if(meas.a == null || meas.b != null){ meas.a = i; meas.b = null; } else meas.b = i; histPick[o.pick] = i; (o.redraw || renderHist)(); return; }
+    show(i); });
   svg.addEventListener("pointermove", ev => { if(ev.pointerType === "mouse") show(at(ev)); });
   show(histPick[o.pick] != null ? histPick[o.pick] : o.def);
+  if(o.measEl) document.getElementById(o.measEl).innerHTML = histMeasTxt(series, o, meas, i0, i1, xlab);
+}
+// compte rendu des outils sous un graphique
+function histMeasTxt(series, o, meas, i0, i1, xlab){
+  const tools = hist.tools, real = series.filter(se => !se.avg), per = o.per || 30, perTxt = o.perTxt || "par mois";
+  const fD = v => v == null ? "—" : (v > 0.0049 ? "+" : "") + o.fmtD(v);
+  if(tools.measure){
+    if(meas.a == null) return "📏 Touchez le graphique pour placer la date <b>A</b>, puis la date <b>B</b>.";
+    if(meas.b == null) return `📏 A : <b>${xlab(meas.a)}</b> — touchez le graphique pour placer la date <b>B</b>.`;
+    const A = meas.a, B = meas.b, hasT = tools.trend;
+    const rows = real.map(se => { const va = se.vals[A], vb = se.vals[B], seg = se.vals.slice(i0, i1 + 1).filter(v => v != null);
+      const agg = seg.length ? (o.sumable ? seg.reduce((a, b) => a + b, 0) : mean(seg)) : null;
+      return `<tr><td><i class="dot" style="background:${se.col}"></i>${esc(se.short)}</td><td>${va == null ? "—" : esc(o.fmt(va))}</td><td>${vb == null ? "—" : esc(o.fmt(vb))}</td>` +
+        `<td><b>${va == null || vb == null ? "—" : fD(vb - va)}</b></td>${o.noAgg ? "" : `<td>${agg == null ? "—" : esc(o.fmt(agg))}</td>`}${hasT ? `<td>${se.tr ? fD(se.tr.b * per) : "—"}</td>` : ""}</tr>`; }).join("");
+    return `📏 De <b>${xlab(Math.min(A, B))}</b> à <b>${xlab(Math.max(A, B))}</b> (${Math.abs(B - A)} ${o.unitX || "jours"}) <button type="button" class="link" data-measclr="${o.pick}">effacer</button>` +
+      `<div class="mt"><table class="hist-t"><thead><tr><th>Période</th><th>en A</th><th>en B</th><th>${o.diffLab || "écart B − A"}</th>${o.noAgg ? "" : `<th>${o.sumable ? "total" : "moyenne"} A → B</th>`}${hasT ? `<th>tendance ${perTxt}</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  if(tools.trend && !o.forceTrend){ const rows = real.filter(se => se.tr).map(se => `<span class="hp"><i style="background:${se.col}"></i>${esc(se.short)} <b>${fD(se.tr.b * per)}</b> ${perTxt}</span>`);
+    return rows.length ? `📈 Tendance (droite des moindres carrés, pointillés) : ${rows.join(" ")}` : ""; }
+  return "";
 }
 function niceStep(r){ const p = Math.pow(10, Math.floor(Math.log10(r || 1))), f = r / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function histTicks(){ const out = [];
@@ -4187,6 +4302,7 @@ function histTicks(){ const out = [];
   return out; }
 
 function renderHistStatus(){ const el = document.getElementById("histStatus"); if(!el) return;
+  const tl = document.getElementById("histTrLoad"); if(tl && histMsg && histBusy) tl.textContent = histMsg;
   const sel = histSel(), err = sel.filter(p => histData.has(p.key) && histData.get(p.key).err), sec = sel.filter(p => histData.has(p.key) && histData.get(p.key).src === "secours");
   el.innerHTML = histMsg ? esc(histMsg) : (err.length ? `<span class="ko">✗ ${err.map(p => `${p.lab} : ${esc(histData.get(p.key).err)}`).join(" · ")}</span> <button type="button" class="link" id="histRetry">Réessayer</button>` : "") +
     (sec.length ? ` <span class="sec">⚠ ${sec.map(p => p.lab).join(", ")} : pas de réponse, dernière version gardée.</span>` : ""); }
@@ -4213,8 +4329,9 @@ function renderHist(){
   const cum = se("H", cumul);
   if(hist.avg && cum.length > 1) cum.push(histAvg(cum));
   const last = cum.find(s => s.bold && !s.avg);
-  histChart("histCum", cum, {N, ticks, unit: "h", zero: true, aria: "Heures de production cumulées", pick: "cum", pickEl: "histPick1",
-    fmt: v => Math.round(v) + " h", def: last ? last.vals.reduce((l, v, k) => v != null ? k : l, 0) : N - 1});
+  document.querySelectorAll("#histTools button[data-ht]").forEach(b => b.setAttribute("aria-pressed", !!hist.tools[b.dataset.ht]));
+  histChart("histCum", cum, {N, ticks, unit: "h", zero: true, aria: "Heures de production cumulées", pick: "cum", pickEl: "histPick1", measEl: "histMeas1",
+    fmt: v => Math.round(v) + "\u00a0h", fmtD: v => num(v, 0) + "\u00a0h", diffLab: "heures de production de A à B", noAgg: true, def: last ? last.vals.reduce((l, v, k) => v != null ? k : l, 0) : N - 1});
   // phrase d'en-tête : période en cours comparée aux autres à la même date
   const head = document.getElementById("histHead");
   if(last){ const i = last.vals.reduce((l, v, k) => v != null ? k : l, 0), others = cum.filter(s => s !== last && !s.avg && s.vals[i] != null), m = mean(others.map(s => s.vals[i]));
@@ -4225,18 +4342,72 @@ function renderHist(){
   // 2. variable au choix
   const V = HIST_VARS.find(v => v.id === hist.v) || HIST_VARS[0];
   document.getElementById("histVars").innerHTML = HIST_VARS.map(v => `<button type="button" data-hv="${v.id}" aria-pressed="${v.id === V.id}">${v.short}</button>`).join("");
-  document.getElementById("histSmooth").checked = hist.smooth; document.getElementById("histSmooth").disabled = !!V.cum;
+  document.getElementById("histSmooth").value = String(hist.smooth); document.getElementById("histSmooth").disabled = !!V.cum;
   document.getElementById("histAvg").checked = hist.avg;
   document.querySelectorAll(".histVarName").forEach(el => el.textContent = V.lab.toLowerCase());
-  const vs = se(V.id, a => V.cum ? cumul(a) : hist.smooth ? smooth7(a) : a);
+  const vs = se(V.id, a => V.cum ? cumul(a) : smoothN(a, hist.smooth));
   if(hist.avg && vs.length > 1) vs.push(histAvg(vs));
   histChart("histVar", vs, {N, ticks, unit: V.unit, zero: V.agg === "sum" || V.id === "SD", thr: V.id === "Tw" || V.id === "Twn" ? settings.tw : V.id === "W" ? settings.wind : null,
-    aria: V.lab, pick: "var", pickEl: "histPick2", fmt: v => histFmt(v, V), def: histPick.cum != null ? histPick.cum : N - 1});
+    aria: V.lab, pick: "var", pickEl: "histPick2", measEl: "histMeas2", fmt: v => histFmt(v, V), fmtD: v => histFmt(v, V).replace("+", ""),
+    sumable: V.id === "H", noAgg: !!V.cum, diffLab: V.cum ? "cumul de A à B" : "écart B − A", def: histPick.cum != null ? histPick.cum : N - 1});
   document.getElementById("histLegend2").innerHTML = histLegend(vs) + (V.id === "Tw" || V.id === "Twn" ? `<span><i style="background:none;border-top:2px dashed #b3c1d0;height:0;border-radius:0;vertical-align:3px"></i>seuil ${temp(settings.tw)}</span>` : "");
   // 3. par mois
   renderHistMonths(ready, V, ai);
+  // tendance sur plusieurs années
+  renderHistTrend(ai);
   // 4. bilan par période
   renderHistSum(ready, ai);
+}
+/* tendance sur plusieurs années : une valeur par période terminée, droite des moindres carrés */
+const HIST_TR = [
+  {id:"H", lab:"heures de production", short:"Production", unit:"h", d:0},
+  {id:"d8", lab:"jours d'au moins 8 h de production", short:"Jours ≥ 8 h", unit:"j", d:0},
+  {id:"firstI", lab:"premier jour d'au moins 8 h de production", short:"1er jour ≥ 8 h", unit:"date", d:0},
+  {id:"Tw", lab:"température humide moyenne", short:"Humide moy.", unit:"°C", d:1},
+  {id:"T", lab:"température de l'air moyenne", short:"Air moy.", unit:"°C", d:1},
+  {id:"Tn", lab:"température la plus basse du jour (moyenne)", short:"Air min.", unit:"°C", d:1},
+  {id:"RH", lab:"humidité moyenne", short:"Humidité", unit:"%", d:0},
+  {id:"P", lab:"précipitations", short:"Précip.", unit:"mm", d:0},
+  {id:"S", lab:"neige tombée", short:"Neige tombée", unit:"cm", d:0},
+  {id:"SD", lab:"hauteur de neige maximale", short:"Neige au sol max", unit:"cm", d:0}
+];
+function histTrList(){ const P = histPeriods(hist.mode).filter(p => !p.cur); return P.slice(0, hist.tr.n >= 99 ? P.length : hist.tr.n).reverse(); }
+function renderHistTrend(ai){
+  const I = HIST_TR.find(x => x.id === hist.tr.ind) || HIST_TR[0], M = histMonthsOf(), list = histTrList(), N = list.length;
+  document.getElementById("histTrInd").innerHTML = HIST_TR.map(x => `<button type="button" data-htr="${x.id}" aria-pressed="${x.id === I.id}">${x.short}</button>`).join("");
+  const ms = document.getElementById("histTrMon");
+  ms.innerHTML = `<option value="0">${hist.mode === "saison" ? "toute la saison" : "toute l'année"}</option>` + M.map(m => `<option value="${m}">${MOIS[m - 1]}</option>`).join("");
+  if(!M.includes(hist.tr.mon)) hist.tr.mon = 0; ms.value = String(hist.tr.mon);
+  document.getElementById("histTrN").value = String(hist.tr.n);
+  const miss = list.filter(p => !histData.has(p.key) || histData.get(p.key).err), perMin = hist.mode === "saison" ? 10 : 6;
+  document.getElementById("histTrLoad").innerHTML = histBusy && histMsg ? esc(histMsg) : miss.length ? `${miss.length} ${hist.mode === "saison" ? "saison" : "année"}${miss.length > 1 ? "s" : ""} à télécharger ` +
+    `(une seule fois, gardée${miss.length > 1 ? "s" : ""} ensuite ; environ ${Math.max(1, Math.ceil(miss.length / perMin))} min : Open-Meteo limite le nombre de demandes par minute). ` +
+    `<button type="button" class="upd-btn" id="histTrGo">Charger</button>` : "";
+  const isDate = I.unit === "date", st = list.map(p => histData.has(p.key) && !histData.get(p.key).err ? histStats(p, ai, hist.tr.mon) : null);
+  const vals = st.map(x => x ? x[I.id] : null);
+  const fmt = v => v == null ? "—" : isDate ? histIdxLabel(hist.mode, Math.round(v)) : I.unit === "°C" ? temp(v) : num(v, I.d) + "\u00a0" + I.unit;
+  const fmtD = v => isDate ? num(v, 0) + "\u00a0j" : I.unit === "°C" ? num(v, 1) + "\u00a0°C" : num(v, I.d) + "\u00a0" + I.unit;
+  const every = Math.max(1, Math.ceil(N / 6)), ticks = list.map((p, i) => ({i, lab: p.lab})).filter(t => (N - 1 - t.i) % every === 0);
+  const ser = [{key: "tr", short: I.short, long: I.lab, col: "#338ced", vals}];
+  histChart("histTrChart", ser, {N, ticks, tickMid: true, unit: isDate ? "" : I.unit, zero: !isDate && I.unit !== "°C", aria: "Tendance : " + I.lab, pick: "tr", pickEl: "histTrPick",
+    measEl: null, fmt, fmtD, yfmt: isDate ? v => histIdxLabel(hist.mode, Math.round(v)) : null, xlab: i => list[i] ? list[i].lab : "", dots: true, forceTrend: true, meanLine: true, noEnds: true, def: N - 1});
+  const ok = vals.map((v, i) => ({v, p: list[i]})).filter(x => x.v != null), el = document.getElementById("histTrTxt");
+  const [i0, i1] = measRange(hist.tools.measure ? histMeas.tr : null, N), r = ser[0].tr;
+  let t = "";
+  if(hist.tools.measure) t = histMeasTxt(ser, {fmt, fmtD, per: 10, perTxt: "par 10 ans", unitX: hist.mode === "saison" ? "saisons" : "ans", pick: "tr"}, histMeas.tr, i0, i1, i => list[i] ? list[i].lab : "") + "<br>";
+  if(ok.length >= 3 && r){
+    const fav = (a, b) => I.id === "firstI" ? b < a : b > a;
+    const best = ok.reduce((a, b) => fav(a.v, b.v) ? b : a), worst = ok.reduce((a, b) => fav(b.v, a.v) ? b : a);
+    const sl = r.b * 10, word = isDate ? (sl > 0 ? " (plus tard)" : " (plus tôt)") : "";
+    t += `📈 <b>${I.lab[0].toUpperCase() + I.lab.slice(1)}</b>${hist.tr.mon ? " en " + MOIS[hist.tr.mon - 1] : ""}, ${list[i0].lab} → ${list[i1].lab} : tendance <b>${(sl > 0 ? "+" : "") + fmtD(sl)} par 10 ans</b>${word}` +
+      ` — ${rTxt(r.r)} (r = ${num(r.r, 2)}). Moyenne ${fmt(mean(ok.map(x => x.v)))} (pointillés gris).` +
+      (["H", "d8", "firstI"].includes(I.id) ? ` Plus favorable : ${best.p.lab} (${fmt(best.v)}) ; moins favorable : ${worst.p.lab} (${fmt(worst.v)}).` :
+        ` Plus haute : ${ok.reduce((a, b) => b.v > a.v ? b : a).p.lab} ; plus basse : ${ok.reduce((a, b) => b.v < a.v ? b : a).p.lab}.`) +
+      `<br><span class="muted">La période en cours n'est pas comptée. r indique si les points suivent la droite : près de 0, les ${hist.mode === "saison" ? "saisons" : "années"} varient trop pour parler de tendance.</span>`;
+  } else if(!miss.length) t += "Pas assez de périodes pour une tendance (au moins 3).";
+  el.innerHTML = t;
+  document.getElementById("histTrTbl").innerHTML = `<table class="hist-t"><thead><tr><th>Période</th><th>${esc(I.short)}</th></tr></thead><tbody>` +
+    list.map((p, i) => `<tr><th>${p.lab}</th><td>${fmt(vals[i])}</td></tr>`).join("") + `</tbody></table>`;
 }
 function histAvg(list){ const N = list[0].vals.length;
   return {key: "moy", short: "moyenne", long: "moyenne des périodes", col: "#b3c1d0", dash: true, avg: true,
@@ -4256,12 +4427,15 @@ function renderHistMonths(ready, V, ai){
   document.getElementById("histMonths").innerHTML = `<table class="hist-t"><thead><tr><th>${V.unit}</th>${M.map(m => `<th>${MOIS_ABR[m - 1]}</th>`).join("")}</tr></thead><tbody>` +
     rows.map(r => `<tr><th><i class="dot" style="background:${histColor(r.p.key)}"></i>${r.p.lab}</th>${r.v.map(cell).join("")}</tr>`).join("") + avg + `</tbody></table>`;
 }
-function histStats(p, ai){
-  const d = histData.get(p.key), pt = d.pts[ai], H = d.days.map((k, di) => histDayH(pt, d.ranges[di]));
+// mon : 0 = toute la période, sinon un seul mois (1 à 12)
+function histStats(p, ai, mon){
+  const d = histData.get(p.key), pt = d.pts[ai], K = d.days.map((k, di) => di).filter(di => !mon || +d.days[di].slice(5, 7) === mon);
+  const pick = a => K.map(di => a[di]), H = K.map(di => histDayH(pt, d.ranges[di]));
   const sum = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) : null; };
-  const firstK = H.findIndex(h => h >= 8);
-  return {H: sum(H), d8: H.filter(h => h >= 8).length, first: firstK >= 0 ? d.days[firstK] : null, T: mean(pt.D.T), Tw: mean(pt.D.Tw), RH: mean(pt.D.RH),
-    P: sum(pt.D.P), S: sum(pt.D.S), SD: pt.D.SD.some(x => x != null) ? Math.max(...pt.D.SD.filter(x => x != null)) : null, n: d.days.length,
+  const firstK = H.findIndex(h => h >= 8), SD = pick(pt.D.SD).filter(x => x != null), first = firstK >= 0 ? d.days[K[firstK]] : null;
+  return {H: K.length ? sum(H) : null, d8: K.length ? H.filter(h => h >= 8).length : null, first, firstI: first ? histIdx(hist.mode, first) : null,
+    T: mean(pick(pt.D.T)), Tn: mean(pick(pt.D.Tn)), Tw: mean(pick(pt.D.Tw)), RH: mean(pick(pt.D.RH)),
+    P: sum(pick(pt.D.P)), S: sum(pick(pt.D.S)), SD: SD.length ? Math.max(...SD) : null, n: K.length,
     to: d.days[d.days.length - 1], partial: p.cur || d.days[d.days.length - 1] < p.end};
 }
 function renderHistSum(ready, ai){
@@ -4288,7 +4462,7 @@ function histExport(){
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 document.getElementById("histMode").addEventListener("click", ev => { const b = ev.target.closest("button[data-hm]"); if(!b) return;
-  hist.mode = b.dataset.hm; histPick = {cum: null, var: null}; histSave(); renderHist(); histLoad(); });
+  hist.mode = b.dataset.hm; histPick = {cum: null, var: null, tr: null}; Object.values(histMeas).forEach(m => { m.a = m.b = null; }); histSave(); renderHist(); histLoad(); });
 document.getElementById("histChips").addEventListener("click", ev => {
   if(ev.target.closest("#histAll")){ hist.all = !hist.all; renderHistPicker(); return; }
   const b = ev.target.closest("button[data-hp]"); if(!b) return;
@@ -4301,7 +4475,16 @@ document.getElementById("histPresets").addEventListener("click", ev => { const b
   const P = histPeriods(hist.mode), n = +b.dataset.hn; hist.sel[hist.mode] = P.slice(0, n).map(p => p.key); hist.slot[hist.mode] = {}; hist.sel[hist.mode].forEach(histColor);
   histSave(); renderHist(); histLoad(); });
 document.getElementById("histVars").addEventListener("click", ev => { const b = ev.target.closest("button[data-hv]"); if(!b) return; hist.v = b.dataset.hv; histSave(); renderHist(); });
-document.getElementById("histSmooth").addEventListener("change", e => { hist.smooth = e.target.checked; histSave(); renderHist(); });
+document.getElementById("histSmooth").addEventListener("change", e => { hist.smooth = +e.target.value; histSave(); renderHist(); });
+document.getElementById("histTools").addEventListener("click", ev => { const b = ev.target.closest("button[data-ht]"); if(!b) return;
+  const k = b.dataset.ht; hist.tools[k] = !hist.tools[k];
+  if(k === "measure" && !hist.tools.measure) Object.values(histMeas).forEach(m => { m.a = m.b = null; });
+  histSave(); renderHist(); });
+document.getElementById("histRes").addEventListener("click", ev => { const c = ev.target.closest("[data-measclr]"); if(c){ const m = histMeas[c.dataset.measclr]; m.a = m.b = null; renderHist(); return; }
+  if(ev.target.closest("#histTrGo")){ histLoad(histTrList()); return; }
+  const b = ev.target.closest("button[data-htr]"); if(b){ hist.tr.ind = b.dataset.htr; histMeas.tr.a = histMeas.tr.b = null; histSave(); renderHist(); } });
+document.getElementById("histTrMon").addEventListener("change", e => { hist.tr.mon = +e.target.value; histSave(); renderHist(); });
+document.getElementById("histTrN").addEventListener("change", e => { hist.tr.n = +e.target.value; histMeas.tr.a = histMeas.tr.b = null; histSave(); renderHist(); });
 document.getElementById("histAvg").addEventListener("change", e => { hist.avg = e.target.checked; histSave(); renderHist(); });
 document.getElementById("histStatus").addEventListener("click", ev => { if(ev.target.closest("#histRetry")){ histSel().forEach(p => { if(histData.has(p.key) && histData.get(p.key).err) histData.delete(p.key); }); histLoad(); } });
 document.getElementById("histExport").addEventListener("click", histExport);

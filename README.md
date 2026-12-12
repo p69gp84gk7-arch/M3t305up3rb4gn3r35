@@ -199,6 +199,27 @@ Météo passée heure par heure, depuis 1980, aux points d'altitude du domaine c
   Il se termine par la moyenne des périodes terminées.
 - **Export CSV.** Il donne toutes les valeurs jour par jour, pour toutes les altitudes (séparateur `;`).
 
+**Outils de mesure.** Une barre d'outils reste visible en haut de l'écran et s'applique à tous les graphiques de l'onglet.
+- **📈 Tendance** : droite des moindres carrés de chaque période, en pointillés, avec sa pente « par mois ».
+- **↕ Mini/maxi** : la plus haute et la plus basse valeur de chaque période.
+- **📏 Mesurer A→B** : on touche deux dates. On obtient alors, pour chaque période :
+  - la valeur en A et en B, et l'écart entre les deux ;
+  - la moyenne ou le total entre A et B ;
+  - la pente de tendance sur cet intervalle.
+
+  Les mini/maxi et les tendances se limitent alors à l'intervalle A → B.
+
+Le lissage (moyenne mobile) se règle sur 7, 15 ou 30 jours.
+
+**Tendance sur plusieurs années.** Une valeur par saison ou par année terminée, sur 10, 20 ou 30 ans, ou depuis 1980.
+- **Valeurs au choix :**
+  - heures de production, jours d'au moins 8 h, date du premier de ces jours ;
+  - températures humide et de l'air, humidité ;
+  - précipitations, neige tombée, neige au sol.
+- **Partie de la période** : toute la période ou un seul mois (par exemple décembre).
+- **Résultat** : la droite de tendance avec sa pente « par 10 ans » et r, qui dit si la tendance est nette. On obtient aussi la moyenne, la période la plus et la moins favorable, et un tableau des valeurs.
+- **Chargement** : il est lancé par un bouton, avec le temps estimé. Open-Meteo limite le nombre de demandes par minute.
+
 **Chargement.** Il y a une demande par période, pour toutes les altitudes à la fois. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
 
 **Limites.** La maille fait 9 à 25 km. Comme pour les prévisions, la température est corrigée pour l'altitude, mais pas l'humidité. L'historique montre les tendances et les écarts entre saisons, pas la valeur exacte d'une sonde.

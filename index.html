@@ -348,8 +348,7 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
   #tab-resume .res{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 18px;align-items:start}
   #tab-resume .res > #basis{grid-column:1 / -1}
   #windows{grid-template-columns:1fr}
-  #tab-cal .res{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 18px;align-items:start}
-  #tab-cal .res > #secCanons{grid-column:1 / -1}
+  #secSimu{grid-column:1 / -1}
   #tab-reglages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 18px;align-items:start;
     grid-template-rows:auto 1fr;grid-template-areas:"seuils modeles" "calc modeles"}
   #tab-reglages > section:nth-of-type(1){grid-area:seuils}
@@ -431,7 +430,9 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-days button small{display:block;font-size:.72rem;color:var(--muted)}
 .can-days button.go small{color:#3fc43f;font-weight:700}
 .can-days button[aria-pressed="true"]{border-color:var(--accent);background:#1a2c42}
-.can-map svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
+.can-map svg{display:block;width:100%;max-width:980px;height:auto;margin:0 auto}
+.sim-sub{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.sim-sub h3{font-size:1.02rem;margin:0 0 8px}
 .can-list{margin-top:8px;line-height:1.6;color:var(--ink2)}
 .can-list b{color:var(--ink)}
 #canHours svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
@@ -556,7 +557,7 @@ section.folded > h2{margin-bottom:6px}
   <div class="tab hidden" id="tab-cal" role="tabpanel" aria-labelledby="tb-cal">
       <p class="empty muted">Appuyez sur « Calculer » en haut pour charger les prévisions.</p>
     <div class="res hidden">
-      <section>
+      <section id="secCal">
         <h2>Calendrier — 15 jours <button type="button" class="info" data-info="cal" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="cal-month" id="calMonth"></div>
         <div class="cal-wk" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
@@ -564,17 +565,18 @@ section.folded > h2{margin-bottom:6px}
         <div class="legend" id="calLegend" style="margin:10px 0 4px"></div>
         <div id="calDays"></div>
       </section>
-      <section>
-        <h2>Temps de fonctionnement estimé <button type="button" class="info" data-info="calTotal" aria-label="Explication" aria-expanded="false">i</button></h2>
-        <div class="small muted" style="margin-bottom:10px" id="calTotalSub"></div>
-        <div id="calTotals"></div>
-      </section>
+    </div>
+  </div>
 
+  <div class="tab hidden" id="tab-carte" role="tabpanel" aria-labelledby="tb-carte">
+      <p class="empty muted">Appuyez sur « Calculer » en haut pour charger les prévisions.</p>
+    <div class="res hidden">
       <section id="secCanons">
-        <h2>Canons : démarrage de l'installation <button type="button" class="info" data-info="canons" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <h2>Carte des canons : démarrage de l'installation <button type="button" class="info" data-info="canons" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="small muted">Règle : il faut au moins <b>25 canons (enneigeurs) prêts</b> : −3 °C humide ou moins et vent sous le seuil.
           Air, humidité, température humide, vent et soleil calculés pour chacun des 203 canons, d'après les prévisions. Le jour suit celui choisi dans le calendrier ; touchez une barre pour choisir l'heure.</div>
         <label class="can-sun"><input type="checkbox" id="canSun"> ☀ Tenir compte du soleil (exposition, pente et ombre des montagnes)</label>
+        <label class="can-sun"><input type="checkbox" id="canRelief"> ⛰ Relief sur le plan (ombrage et courbes de niveau tous les 50 m)</label>
         <div id="canDays" class="can-days"></div>
         <div id="canHours"></div>
         <div id="canStart" class="can-start"></div>
@@ -584,6 +586,12 @@ section.folded > h2{margin-bottom:6px}
         <div id="canInfo" class="small ink2"></div>
         <div class="legend" id="canLegend"></div>
         <div id="canList" class="small can-list"></div>
+      </section>
+
+      <section id="secCalTotal">
+        <h2>Temps de fonctionnement estimé <button type="button" class="info" data-info="calTotal" aria-label="Explication" aria-expanded="false">i</button></h2>
+        <div class="small muted" style="margin-bottom:10px" id="calTotalSub"></div>
+        <div id="calTotals"></div>
       </section>
     </div>
   </div>
@@ -787,66 +795,6 @@ section.folded > h2{margin-bottom:6px}
     </div>
   </div>
 
-  <div class="tab hidden" id="tab-simu" role="tabpanel" aria-labelledby="tb-simu">
-    <section class="simu-top" aria-live="polite">
-      <div class="lab">Température humide à <b class="simRefAlt">1800 m</b> <button type="button" class="info" data-info="simu" aria-label="Explication" aria-expanded="false">i</button></div>
-      <div class="big" id="simTw">—</div>
-      <div id="simLvl"></div>
-      <div class="small ink2" id="simNeed"></div>
-    </section>
-
-    <div class="simu-grid">
-    <section>
-      <h2>Réglages à <span class="simRefAlt">1800 m</span></h2>
-      <div class="small muted">Altitude de référence (où l'air et l'hygrométrie sont mesurés ou prévus) :</div>
-      <div class="seg-ctl sim-ref" id="simRef" aria-label="Altitude de référence"></div>
-      <div class="sl">
-        <div class="sl-h"><label for="simT">Température de l'air (sèche)</label><b id="simTv"></b></div>
-        <div class="sl-r"><button type="button" data-sim="T" data-d="-0.5" aria-label="Baisser">−</button>
-          <input type="range" id="simT" min="-30" max="30" step="0.5"><button type="button" data-sim="T" data-d="0.5" aria-label="Monter">+</button></div>
-        <div class="sl-s"><span>−30 °C</span><span>0</span><span>+30 °C</span></div>
-      </div>
-      <div class="sl">
-        <div class="sl-h"><label for="simRH">Hygrométrie (humidité relative)</label><b id="simRHv"></b></div>
-        <div class="sl-r"><button type="button" data-sim="RH" data-d="-1" aria-label="Baisser">−</button>
-          <input type="range" id="simRH" min="0" max="100" step="1"><button type="button" data-sim="RH" data-d="1" aria-label="Monter">+</button></div>
-        <div class="sl-s"><span>0 %</span><span>50 %</span><span>100 %</span></div>
-      </div>
-      <label class="can-sun"><input type="checkbox" id="sim2On"> 🌡 2ᵉ mesure à une autre altitude (inversion de température)</label>
-      <div id="sim2Box" class="sim2 hidden">
-        <div class="small muted">Altitude de la 2ᵉ mesure (par exemple le thermomètre du bas de station) :</div>
-        <div class="seg-ctl sim-ref" id="sim2Alt" aria-label="Altitude de la 2e mesure"></div>
-        <div class="sl">
-          <div class="sl-h"><label for="sim2T">Air à <span class="sim2AltTxt">1450 m</span></label><b id="sim2Tv"></b></div>
-          <div class="sl-r"><button type="button" data-sim="T2" data-d="-0.5" aria-label="Baisser">−</button>
-            <input type="range" id="sim2T" min="-30" max="30" step="0.5"><button type="button" data-sim="T2" data-d="0.5" aria-label="Monter">+</button></div>
-          <div class="sl-s"><span>−30 °C</span><span>0</span><span>+30 °C</span></div>
-        </div>
-        <label class="can-sun"><input type="checkbox" id="sim2RHon"> Hygrométrie aussi mesurée à <span class="sim2AltTxt">1450 m</span></label>
-        <div class="sl hidden" id="sim2RHBox">
-          <div class="sl-h"><label for="sim2RH">Hygrométrie à <span class="sim2AltTxt">1450 m</span></label><b id="sim2RHv"></b></div>
-          <div class="sl-r"><button type="button" data-sim="RH2" data-d="-1" aria-label="Baisser">−</button>
-            <input type="range" id="sim2RH" min="0" max="100" step="1"><button type="button" data-sim="RH2" data-d="1" aria-label="Monter">+</button></div>
-          <div class="sl-s"><span>0 %</span><span>50 %</span><span>100 %</span></div>
-        </div>
-        <div class="small ink2" id="sim2Note"></div>
-      </div>
-      <button type="button" class="more" id="simFromFc" style="margin-top:4px">Utiliser les prévisions actuelles à <span class="simRefAlt">1800 m</span></button>
-      <div class="small muted" id="simFcNote" style="margin-top:6px"></div>
-      <div id="simInv" class="sim-inv hidden"></div>
-    </section>
-
-    <section>
-      <h2>Profil de la montagne <button type="button" class="info" data-info="simuProfil" aria-label="Explication" aria-expanded="false">i</button></h2>
-      <div class="simu-prof" id="simSvg"></div>
-      <div class="sim-grad" id="simGrad"></div>
-      <div class="seg-ctl" id="simMode" aria-label="Humidité aux autres altitudes"></div>
-      <div class="small muted" id="simExplain"></div>
-    </section>
-    </div>
-
-  </div>
-
   <div class="tab hidden" id="tab-reglages" role="tabpanel" aria-labelledby="tb-reglages">
     <section>
       <details id="settingsBox" open>
@@ -916,6 +864,67 @@ section.folded > h2{margin-bottom:6px}
         <div class="chips" id="chipsDet"></div>
         <details id="skillBox" class="skill-box"></details>
       </details>
+    </section>
+
+    <section id="secSimu">
+      <h2>Simulateur de température humide <button type="button" class="info" data-info="simu" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div class="small muted">Fonctionne sans calcul ni connexion : réglez l'air et l'hygrométrie mesurés pour voir la température humide sur toute la montagne.</div>
+    <div class="simu-top" aria-live="polite">
+      <div class="lab">Température humide à <b class="simRefAlt">1800 m</b></div>
+      <div class="big" id="simTw">—</div>
+      <div id="simLvl"></div>
+      <div class="small ink2" id="simNeed"></div>
+    </div>
+
+    <div class="simu-grid">
+    <div class="sim-sub">
+      <h3>Réglages à <span class="simRefAlt">1800 m</span></h3>
+      <div class="small muted">Altitude de référence (où l'air et l'hygrométrie sont mesurés ou prévus) :</div>
+      <div class="seg-ctl sim-ref" id="simRef" aria-label="Altitude de référence"></div>
+      <div class="sl">
+        <div class="sl-h"><label for="simT">Température de l'air (sèche)</label><b id="simTv"></b></div>
+        <div class="sl-r"><button type="button" data-sim="T" data-d="-0.5" aria-label="Baisser">−</button>
+          <input type="range" id="simT" min="-30" max="30" step="0.5"><button type="button" data-sim="T" data-d="0.5" aria-label="Monter">+</button></div>
+        <div class="sl-s"><span>−30 °C</span><span>0</span><span>+30 °C</span></div>
+      </div>
+      <div class="sl">
+        <div class="sl-h"><label for="simRH">Hygrométrie (humidité relative)</label><b id="simRHv"></b></div>
+        <div class="sl-r"><button type="button" data-sim="RH" data-d="-1" aria-label="Baisser">−</button>
+          <input type="range" id="simRH" min="0" max="100" step="1"><button type="button" data-sim="RH" data-d="1" aria-label="Monter">+</button></div>
+        <div class="sl-s"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+      </div>
+      <label class="can-sun"><input type="checkbox" id="sim2On"> 🌡 2ᵉ mesure à une autre altitude (inversion de température)</label>
+      <div id="sim2Box" class="sim2 hidden">
+        <div class="small muted">Altitude de la 2ᵉ mesure (par exemple le thermomètre du bas de station) :</div>
+        <div class="seg-ctl sim-ref" id="sim2Alt" aria-label="Altitude de la 2e mesure"></div>
+        <div class="sl">
+          <div class="sl-h"><label for="sim2T">Air à <span class="sim2AltTxt">1450 m</span></label><b id="sim2Tv"></b></div>
+          <div class="sl-r"><button type="button" data-sim="T2" data-d="-0.5" aria-label="Baisser">−</button>
+            <input type="range" id="sim2T" min="-30" max="30" step="0.5"><button type="button" data-sim="T2" data-d="0.5" aria-label="Monter">+</button></div>
+          <div class="sl-s"><span>−30 °C</span><span>0</span><span>+30 °C</span></div>
+        </div>
+        <label class="can-sun"><input type="checkbox" id="sim2RHon"> Hygrométrie aussi mesurée à <span class="sim2AltTxt">1450 m</span></label>
+        <div class="sl hidden" id="sim2RHBox">
+          <div class="sl-h"><label for="sim2RH">Hygrométrie à <span class="sim2AltTxt">1450 m</span></label><b id="sim2RHv"></b></div>
+          <div class="sl-r"><button type="button" data-sim="RH2" data-d="-1" aria-label="Baisser">−</button>
+            <input type="range" id="sim2RH" min="0" max="100" step="1"><button type="button" data-sim="RH2" data-d="1" aria-label="Monter">+</button></div>
+          <div class="sl-s"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+        </div>
+        <div class="small ink2" id="sim2Note"></div>
+      </div>
+      <button type="button" class="more" id="simFromFc" style="margin-top:4px">Utiliser les prévisions actuelles à <span class="simRefAlt">1800 m</span></button>
+      <div class="small muted" id="simFcNote" style="margin-top:6px"></div>
+      <div id="simInv" class="sim-inv hidden"></div>
+    </div>
+
+    <div class="sim-sub">
+      <h3>Profil de la montagne <button type="button" class="info" data-info="simuProfil" aria-label="Explication" aria-expanded="false">i</button></h3>
+      <div class="simu-prof" id="simSvg"></div>
+      <div class="sim-grad" id="simGrad"></div>
+      <div class="seg-ctl" id="simMode" aria-label="Humidité aux autres altitudes"></div>
+      <div class="small muted" id="simExplain"></div>
+    </div>
+    </div>
     </section>
 
     <section id="secView" data-fixed="1">
@@ -999,10 +1008,10 @@ section.folded > h2{margin-bottom:6px}
 <nav class="tabbar" role="tablist" aria-label="Onglets">
   <button type="button" role="tab" id="tb-resume" data-tab="resume" aria-controls="tab-resume"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>Résumé</button>
   <button type="button" role="tab" id="tb-cal" data-tab="cal" aria-controls="tab-cal"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h6M7 17h10"/></svg>Calendrier</button>
+  <button type="button" role="tab" id="tb-carte" data-tab="carte" aria-controls="tab-carte"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
   <button type="button" role="tab" id="tb-graphs" data-tab="graphs" aria-controls="tab-graphs"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Graphiques</button>
   <button type="button" role="tab" id="tb-tables" data-tab="tables" aria-controls="tab-tables"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>Tableaux</button>
   <button type="button" role="tab" id="tb-hist" data-tab="hist" aria-controls="tab-hist"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Historique</button>
-  <button type="button" role="tab" id="tb-simu" data-tab="simu" aria-controls="tab-simu"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/><path d="M17.5 4.5h3M17.5 8h3"/></svg>Simulateur</button>
   <button type="button" role="tab" id="tb-reglages" data-tab="reglages" aria-controls="tab-reglages"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
 </nav>
 
@@ -1913,7 +1922,7 @@ function render(){
   document.querySelectorAll(".empty").forEach(el => el.classList.add("hidden"));
   renderRecap();
   renderSimple();
-  if(curTab === "simu") renderSimu();
+  if(curTab === "reglages") renderSimu();
   renderBasis(); renderDays(); renderStarts(); renderChart(); renderHum(); renderSpaghetti(); renderCurves(); renderIso(); renderWind(); renderInv(); renderCalendar(); renderCanons(); renderAltTable(); renderHumTable(); renderModelTable(); renderMissing();
   // une seule heure pour tous les graphiques (gardée d'un rendu à l'autre)
   const R0 = results[selAlt]; pickHour(graphHour != null && graphHour < axis.length ? graphHour : (R0.windows.length ? R0.windows[0].s : 0), null, true);
@@ -2672,6 +2681,9 @@ const CANONS_SB = [
 //  hauteur de l'horizon (montagnes) tous les 10° d'azimut depuis le nord, 1 caractère par direction = degrés (0-9, A = 10, … z = 61),
 //  TPI en m (creux négatif, bosse positive), part de ciel visible].
 const CAN_SUN_SB = [[22,326,"3301369DEFHGFGJMOONMLJHJKLJGFDA88622",-27,0.93],[14,341,"320248CFGGHHFGJLMNNMJJGIJKIFEC987522",-20,0.93],[14,353,"32037BEGHGIHGGJLNNNMKJGIJKIFEB987522",-23,0.93],[16,350,"3225AEGHIHIHGGJLNNONKJGIJJIEEB887422",-27,0.93],[15,346,"326ADFGIIIIIHGJLNOOONKHIJJHEDB886412",-33,0.93],[18,350,"326ACEGHHIIHGGJMNOOOOLIHIIHEDA876312",-33,0.93],[13,356,"3379CEGGHIJHGHJMNPOOONKHIHGECA775312",-37,0.92],[15,8,"3369CEFGHIIHHHKNOQPPOPNKIHGECA765311",-43,0.92],[18,4,"3258BCEFHIIHGHLNOQPPPOOMIGGEB9765211",-42,0.92],[18,355,"2258ACEFHIIHGHLNPRQPPOOMJGGEB9664211",-45,0.92],[19,352,"2258ACEFHIIHHILOPSRQPONMKGGEA9654211",-48,0.92],[19,343,"2258ACEFHIIHHILOPQRQPNLKIGGEA8654211",-47,0.92],[18,338,"2358ACEGIIIHHILOPQSRPNLJHGFD98553211",-48,0.92],[19,338,"2257ACEGIIIHHIKOPQRRPNLIGGFD98553211",-48,0.92],[21,340,"22479BEGIIHHHILOQQRSQOLIFFFD97543211",-48,0.92],[21,347,"20369BEGHHHHGILOQQRRRPLIFFEC87542211",-45,0.92],[21,348,"20368BEGHHGGGILPRRRRRQMIFFEC87432211",-44,0.92],[21,340,"20369CFGHHHHHIKNQRRQQPNJFFDB86432211",-44,0.93],[18,322,"1247BEHIIIIIIIJLNPQPOMLIEECA75332211",-44,0.93],[18,301,"126AEGIJJJKJIIIKLMNNMKJGCECA65332211",-40,0.93],[20,283,"137BEHJKKKKJJHHHIJKKKIGEADB964222111",-31,0.94],[21,270,"148CFHJKLKKJIHFFGGGHHFEC9DB954221111",-21,0.95],[23,267,"148BEHJKLLKJHGEDDDEEEDCA9CA953221111",-8,0.95],[23,268,"126AEGIKLLKJIFDBBBCCCBA99CA853121111",4,0.96],[23,278,"1026ADGIJKKJIFDAAAAAA999ABA743111111",15,0.96],[24,284,"10269DGIKLLLKJHEB9999889ABA743121111",20,0.96],[23,284,"00048BEGIJKKJIHEB8888889AB9642111111",29,0.96],[21,288,"000158BDFHIIIHGEB8888888AA9632111111",39,0.97],[19,294,"0000258BCEFGGGFDB87888889A8531111111",48,0.98],[17,299,"00001579BCDEEDDCA8788888898521011101",57,0.98],[14,299,"0000134679AAAA9976788888798421011101",65,0.99],[19,329,"1136ADGHHHHHHIKMOQRQPNLIFECA75332111",-41,0.93],[18,322,"1048BEFGHHHHHIJLMNPPOMJHEDBA75322111",-35,0.93],[18,319,"1159CEFGHIIHIIJKLMNONMJGDDBA64221111",-32,0.94],[17,315,"1269CEFGHIIIIIJKLMMNMLJGDDB964221111",-27,0.94],[17,308,"1269BDEGHIIIIIIJKKLKKKIFCCA964211111",-21,0.94],[18,294,"0368ACEGHIIIIIIIIIIHGGFEABA853111111",-8,0.95],[20,293,"02468ACDFGHHIHHGFFEECBA98AA852111101",13,0.96],[15,310,"001011346799ABBCBBAA9998799852011101",37,0.98],[11,320,"000011112245677888789888679852011100",51,0.99],[17,322,"0010113578ABCDEEEEDCCA9878A852011100",38,0.98],[18,330,"00001124679BCDEFFGFEDBA878A852011100",39,0.98],[12,342,"000011112212224566688887797420011001",85,0.99],[19,347,"0000112122259DGHIHGECA78897321111001",77,0.98],[21,335,"000011212369DFGHGGEB8878997421111001",72,0.98],[20,318,"000011259BEGHJIHGEC98888997421111101",61,0.97],[21,319,"00002127ADFHIJJHGEC98888A98431111111",55,0.97],[20,322,"00002125ADFHIJIHGEB88888AA8431121111",50,0.97],[16,322,"0000111123689AA987688888897420011001",79,0.99],[18,305,"00001148ABCDDEDCA9788878897421011101",65,0.98],[19,306,"00001148BEFFGFFECA788888998431111101",56,0.98],[19,302,"00001259CEGHHGGEDA788888AA8531111111",49,0.98],[18,303,"00002158BEGIIIHGDB788888AA8532121111",46,0.97],[18,313,"10002125ADFHIHHFDA888888AA8542221111",47,0.98],[22,324,"100021227CFHIIHGEB988898BA8542221111",46,0.98],[27,334,"3301237BCFFHKNOPQQOMMKIKLMKIGEC88632",-37,0.92],[25,335,"3201236ACEHLOQRRQOPMMKIKLMKJIGC88632",-39,0.92],[20,334,"32002359BEIKNPPPPPPNNKJKLMLLKIFA8642",-43,0.91],[15,352,"32002358BEILNOPPPQPONKJLMNLLLKIE9642",-49,0.91],[11,6,"22002347BEHKMOPPQRPPOKJLMOMLLKJGC742",-52,0.91],[10,2,"22002347BFILNPPRSTQRPLKLMPONLKJHEA52",-61,0.9],[8,1,"22002347BFJLNPRTVTRRQMKMNOPNMKJHFB72",-67,0.89],[12,349,"22002348CGJMPTVWWUTTRNLMNPQQNMKIGD93",-77,0.88],[18,2,"22002237BFJNSUWWVTUURNLNOORQPNKIGC94",-78,0.88],[20,2,"21002237BFKPTVWVUUVUSOLNOOQRPNLIFC95",-79,0.87],[21,9,"210022269FKPRTTTTVWUSOLNOOQRPOKIEA74",-73,0.88],[18,8,"110022259FKOQRSTVXXVTOMNOOPQQOMIEA63",-73,0.88],[24,27,"110012258EJMOQRUXXXVSRQPOOPQRPMKFB73",-74,0.87],[25,42,"110012245AFJLMQUVVVTQNNNPOQRRQOKHC83",-64,0.88],[21,59,"1100121337CGIKPRSTSROLLNPPQRRSPMIE94",-53,0.89],[20,66,"1100121236BEGKOQRRRPNLMOPPRRRSQNJFA4",-51,0.89],[18,74,"1100111226ADGLOQRRRONLMOPPRRRRRPLGB6",-53,0.89],[17,96,"31001111249AFJMOOPNNLLMOQRSTTSSROKE9",-49,0.89],[17,89,"61001111259CHKNOQQOOMMNOQRUUTSRQPMGB",-59,0.89],[20,51,"31001111279GKOQRTSQQONNPQQRTTSQONKF9",-67,0.88],[20,20,"1000111137CIMPSTVTSRPNNPPPOPQQOLJGC6",-61,0.88],[21,15,"0000111137EJNQSUVTSSPNNPOQOMOPOLIGC6",-58,0.89],[20,28,"1000111028EIMQSSSSTRPOOPPROMMNNMIEC7",-56,0.89],[25,42,"2000011026CGKLMOQRPOPQPPPRPNLMMLJEA7",-47,0.9],[20,62,"40000110149CHGILNMNMNNOQQRPONNNNLID8",-48,0.91],[18,110,"940001001157CBDGGIIKKMPPRRPOOPQPOMIE",-41,0.91],[17,117,"FB7201001158ABEFHIJLMNQQSRQRQRRSRPNJ",-50,0.9],[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD",-54,0.9],[12,284,"48BEGIJIIJKJHHILMONNMKIFIHGDB9775212",-36,0.92],[12,274,"7BDGIJJJJKKKIHIKMNNNLJIFHGFDB8664213",-39,0.92],[13,287,"9CFHIIJJKLLKJHILNNONMKIFHFFDA8664215",-47,0.92],[16,309,"69CDFGHIKLLKJIILNOOOMKIFGFFCA8553213",-48,0.92],[14,317,"58ACEGHJLMLKJIJLOOOPNLJGFFFC97553211",-51,0.92],[20,313,"358BDFIKLMLKJIJLOPOOOLJGFFEC87542211",-52,0.92],[15,302,"257ADGIKLLLKJJJLNPPOOMJGEFEC87442211",-52,0.92],[20,298,"2469CGJKLLKKJIJKMOONMLJFDEDB76432211",-47,0.93],[19,302,"1259DGIJKKKJIIIKLNONMLJFBECA75332211",-42,0.93],[19,277,"158CFHIJJKKKJHGGGHHHHGEC9CA954221111",-22,0.95],[21,273,"159BEGHIJKKJJHFEEEDEDDCA9C9853111111",-9,0.95],[21,273,"148ADEFGIIJIHGECCCBBBBA89B9843111111",2,0.96],[19,277,"1479BBCDEFFFFECAA99899988B9742111111",15,0.97],[14,289,"012123445667899999889998799742011101",31,0.99],[14,282,"0243345678889988888889988A9742111101",28,0.99],[15,282,"14567667889AAAAA877889988A8732111111",26,0.98],[13,260,"2588999887644456677888988A8631011111",32,0.99],[7,216,"3456542122132245677888988A8631011101",43,0.99],[5,113,"5543111122132245677888988A8631011134",37,0.99],[15,80,"543121112213224567789BA9898654444446",29,0.99],[20,84,"5430211122132246677ACDFHJIHGGFFDA755",23,0.97],[17,85,"7642211122132255677ADFGHIIIIHGFCA998",10,0.97],[5,296,"000011112212224456688887797420011000",74,0.99],[7,127,"110011112212224466688887797520123222",73,0.99],[12,96,"000011112212224467689887797677888641",72,0.99],[11,136,"4321111122122244666888987A7534555565",59,0.99],[14,135,"5432111122133245677888988A8656666555",48,0.99],[14,112,"A974211122132245677898988A8678ABDCCB",29,0.98],[17,90,"97642111221332556779BCEFHGGGFECCCBBA",17,0.97],[17,88,"97532111231332556779CEFGHIIIHGECCBBA",7,0.97],[16,82,"87522111231332556779CFGIIIIIHGECBBB9",3,0.97],[15,79,"8641212223133355677ABFHIJJIHGGEBBBA9",0,0.97],[15,82,"7611212222133355687ADEGIJJIHGFDBBAA9",-2,0.97],[15,85,"7301212122233355688ADFGHKJJIHFDBAAA9",-4,0.97],[15,90,"6101212122233355688BDFHHIKJIGFDBBBA9",-7,0.97],[15,95,"4001222232233355687ADFHIIJJIGFDBCBB9",-9,0.97],[15,97,"2001222233243355688ADGHIJIJIGFDCCCB7",-14,0.97],[13,81,"0001222233243356689ACFHHIIIIGEDCCDA4",-15,0.97],[12,59,"000122223334335679ABCDFHHIHHFECDDB62",-13,0.97],[9,46,"000132223334435678ABCDEGHHHGFEDEE942",-10,0.97],[10,38,"0001323233244356689ABCEFGGHFFDEGD722",-1,0.97],[13,37,"000132333324435679AABCEFGGGFFFIGB612",6,0.97],[20,319,"0000112369CEGIIIHEC98888997421111101",65,0.98],[25,348,"000011212227CGIJKKKJIFC8997321111001",69,0.97],[24,7,"000021212222259EHKMMLJGE997421111011",68,0.97],[26,3,"00002121222348CFJLNOMKHD997431121111",61,0.97],[27,0,"0000212222237BFJMOQQOLIDA98431121111",53,0.96],[26,357,"1000212222238CGJMOQQOLHCA98542122111",47,0.96],[24,354,"1000222222249DGJLOPQNKGCBA8542222111",42,0.96],[24,351,"100022223237BEHJLNPPNKGBBA8543222112",40,0.96],[23,351,"100022233247BEHJLNOOMJFACA8643222112",38,0.96],[24,347,"100032233269CFIKLMOOMJFACB8644222112",37,0.96],[23,333,"20013233359CFHJKLMNOLIE9CB8655322122",36,0.96],[22,325,"20013333358BEGIJJKMNKHCACB7655322122",41,0.96],[23,330,"20013334447BEHJKLKMMJGCACA8755322122",44,0.96],[22,333,"200133344369CEHIKKLMJFCBCB8755332223",46,0.97],[17,347,"2001333443236ADGHJKLJFBBCB8755333223",55,0.97],[19,76,"5420211122132256678CEHJKLLLKJHFDA766",15,0.96],[20,75,"5310212122232356679BFJLMNNMLJHFCA766",11,0.96],[18,76,"530121212223235667ADFHILMMMKJHEC9776",6,0.96],[16,83,"6301212122233356689CFHIJKLKJIGEB9988",-1,0.96],[17,88,"6101212132233355689CEHJJJKKJIGEBAA98",-6,0.96],[17,95,"5001222132233355689CFHJKKKKJIGEBBAA9",-10,0.96],[12,77,"100122213234335568ACFHJJKKJJHFDCCBB7",-18,0.96],[20,72,"420121212223235668BDGHJLNNNLKHEB9665",12,0.96],[22,66,"42012121322323566AEHJLMNNNMNLIFC9666",10,0.95],[24,60,"300121213233235669CGJMNOONMKJHEB8665",13,0.95],[24,60,"300121213233235669DGJKMNNNNMJHEB8665",13,0.95],[23,54,"100121213233235669DGIKMNNMLKJGDA8765",11,0.96],[19,47,"000122213233235679BEHIKLMMKJIFDA8775",6,0.96],[16,39,"0001222132333356688ABDEFGHIGGEC97773",11,0.97],[13,50,"00012111323323556879999BCDEFECB86761",20,0.98],[12,44,"00012211323333556889998ABCDEDDA87751",19,0.98],[13,32,"000122113233335668899A9ABCDDDCA87741",15,0.98],[13,39,"0001221132443356688999AAABCDCB988721",15,0.98],[13,42,"00012211324433566889AAAAAABCCB988611",17,0.99],[13,36,"00012211324433566889ABBBAAACBA888412",20,0.99],[13,43,"0001221132443356689ABBBBBBCCCB988512",15,0.98],[13,41,"0001222132343356689ABCCCBCDDDB999612",10,0.98],[11,42,"0001222132343356689ABCCCDEEDDBAAA612",6,0.98],[10,29,"0001222233343356689BBCCDFFFFECBBB722",1,0.98],[20,273,"00259CEGIIHGFDA8777888888B9632011111",33,0.97],[20,281,"000479CEFHHIHFDA777888888A9632011111",38,0.97],[13,18,"30000110258DDGKMLNNNONORPRQOMLLKJGB6",-39,0.91],[11,5,"2000000025BBFKMMOPPPQOPRQSQOLKKJIFA6",-40,0.9],[16,28,"30000000268CIJLNOPQRRQQTRTRQMMLIJGC8",-49,0.9],[20,29,"1000000026CFILOQSUUUTSRSTSTQNKJIGEB6",-40,0.89],[27,40,"10000000237AEHLNPRTTRRSTUSTQOKIIEDB6",-30,0.9],[25,47,"200000002146BDHJMPQPRSSUTTUQOKIIFDB7",-31,0.9],[24,53,"2000000021248BEHLNNORSTUTUUROKIHFDB8",-30,0.91],[21,61,"30000000111369DHKKMPQRUVTUURPKIHGBB8",-28,0.91],[24,77,"400000001111359DFGKNORTTSVTRPLJIGCC9",-29,0.92],[21,78,"40000000111125AEFHMOPSUUTVURPLJHGBB8",-28,0.91],[22,79,"5000000011111378DHKNRUVTVWUSQLKHGD98",-26,0.91],[22,86,"6200000011111345ADHLPSRTVVTRPMJIHD98",-22,0.92],[23,79,"63000000110112358BGKOPQUVUSRNLJIHE87",-18,0.93],[18,65,"A7400000110113358BGLNOSVUTTSQOMLLGBA",-27,0.92],[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8",-25,0.91],[23,80,"876520001100123468EHKPQRSQPPPPQRPLGB",-15,0.92],[22,89,"B85431001100122458EGLPPQPPQRSTUVUQMG",-11,0.91],[36,124,"IB4000000100022456BEKLMLLMPTWYZaZYUO",23,0.9],[34,104,"000000000000022456ACIIJFKQUWVUSPLGA4",46,0.93],[24,89,"0000000000000224569BHIMPSTUVUROJE940",46,0.93],[20,69,"0000000000000224569BHHLOQSUSPLHC7100",46,0.95],[20,97,"2000010111111346ABGLOPOPQOOOMKLIGC84",6,0.94],[21,98,"30000101111113459AFJNONPONONMJHEC975",16,0.94],[23,99,"51000101111113569DEJMOOOPNONLJHGFDB9",15,0.94],[27,96,"3100010112111358BEGIMPQOPOONMMLKJGE9",10,0.93],[31,88,"0100021112122369FIKMMQRQQRSTTSRPMIE6",-3,0.91],[31,82,"110002112212357AEKMNNQRQRTVWWVTRNHA3",-8,0.9],[30,75,"110012112213569DGJNQPPSRSUWWWVUQKE71",-15,0.9],[28,66,"11001212222467BGJLORSRSRRTVVWVRMHC61",-20,0.9],[28,63,"11001212233468DHKNPQSSSRSUWWWSPLHB51",-26,0.9],[26,66,"11001212244579BGKNPQSSSRTVXWUSQLGA52",-33,0.9],[20,55,"1210122225568BEFJMOQQRRRSUWTRNJFC952",-33,0.91],[18,43,"221012222568CDEHJKNPQRQQRUTRMKHED953",-31,0.92],[14,31,"22101322268CDFIIJKKNPQPQRTRLLJHFC963",-25,0.92],[8,5,"22101322268BEGIJJKIJLNOOOQMJKIGEB853",-2,0.93],[12,358,"221023223589BDGIJIIIKMNOOOLKKHGDA852",8,0.94],[16,359,"221023223588ACFGIIIHJLNNNOLKJHGD9852",14,0.94]];
+// Relief autour des canons (Copernicus GLO-90, interpolé tous les 45 m) : bornes n/s/w/e en degrés, grille nx × ny du nord-ouest
+// vers le sud-est, altitudes × 4 en entiers 16 bits (petit-boutiste) encodés en base 64.
+const RELIEF_SB = {"n":42.780286,"s":42.755004,"w":0.537257,"e":0.590793,"nx":98,"ny":63,"b64":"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ERgMGPAXqRdWFwIXsBZeFgsWwxV7FSoV3hSVFE0UAhS4E3MTKRPcEogSKRJiGpEa1BobG2IbrxsDHGoc0xwnHTsdEB3NHIgcShwSHOUbvRuWG2UbFhu2Gkca3Bl1GRoZyBh8GC8Y1hdzF/4WjhYgFrMVdBVXFU4VJxXpFJEUKxS7E7AT0RMbFFUUixS9FM4UzxS/FMkU2BTsFO4U9hQEFSwVVxWFFZwVtxXcFTAWfha+FvYWHxcwF2EXlBe9F+QXDBg5GEkYRhgmGM4XZxcBF6IWSxYCFrkVbRUbFdQUjxRGFP8TuxOAEzwT9BKyEl0SbRqlGvEaPxuHG84bHByAHOUcNh1OHSsd8RyuHGscKhzxG78bjhtUG/8anBorGsEZWhn+GK0YYhgZGMUXaBf6Fo8WKhbiFcAVuhWxFYoVShXwFIUUDxTzEw4UWxSjFOYUJRU5FT8VNhU/FU0VXhVhFWoVehWcFcMV7hURFjIWUBaTFtYWExdKF3YXjxe9F+4XHRhBGGAYfBiIGIEYVxj3F4oXHxezFk4WABarFVQV/BSsFF4UEBTCE3YTMxPyErQSgxJEEngauRoPG2QbqxvtGzUclhz2HEUdYR1GHRUd1RyMHEIc/BvAG4UbQhvoGoEaEBqlGUAZ4hiRGEgYAxizF1wX9RaRFjQWERYMFhwWFBbtFasVThXfFGIUNRRLFJwU8RRBFY0VoxWuFa0VtRXBFdAV1BXeFfEVDRYuFlcWhhasFsQW9xYuF2cXnhfOF+8XGBhHGH4Ynhi0GL4Yxhi7GIgYIBitFz0XwxZRFv8VnhU6Fd0UgxQsFNsThRMxE+USpxJ0ElUSKxKZGtMaIxt5G80bGxxpHL0cDB1OHW0dXx03Heockhw3HN8bkRtGG/4aqRpNGukZhhkmGc0YgBg7GPoXsxdoFxAXyBaMFnQWdRaDFnIWPxbzFZcVLBW2FHgUgxTPFCsVgxXXFQAWFxYcFiIWLBY8FkEWTRZkFn8WnxbFFvcWIhdAF2gXkhe+F+0XGBg7GGYYlRjJGOoYARkJGQgZ7himGDsYyhdeF/gWmBZHFuEVcxX8FI4UJxTQE3MTFhPIEokSUhIgEuQRuxrsGjcbjRvvG0kcnRzkHCMdWB14HXcdWR3/HJccKhzBG2AbBhu3GmgaGBrBGWcZDRm3GG8YMBjyF7QXdBctFwAX5RbZFt4W6xbOFpEWORbeFXgVChW6FLoUAhVlFcQVIRZdFoEWjBaOFpcWqBatFrwW1xbyFhAXMxdoF5cXvRfaF/cXFhg7GGIYiBi0GOIYFBk3GU4ZVBlJGSEZwxhVGOcXfxcuF+IWkRYnFq4VHRWaFCQUxxNhE/0SrBJsEjES6xGbEQcbLhtsG7YbEhxpHLscAB0+HXQdmh2aHXodGx2wHEEc1xtkG/QamBpFGvUZphlXGQcZthh2GEEYFRjhF6kXdBdVF0MXNxc8F0cXHBfTFnQWFBayFVAVARX2FCgVhxXeFS8WaxadFsMW1xbuFgkXGRcsF0MXZheKF64X2xcHGDEYTRhoGIQYpxjMGPAYGBlBGW0ZjhmiGZ8ZghlPGfgYnBg+GN8Xjxc/F+UWchbyFWIV3BRjFAgUpRM/E90SjRJEEvMRmBFWG3MboxvgGzUciBzXHBwdWh2SHb4dvh2bHTgdyxxbHPEbbRvlGnwaJBrUGY0ZSBkDGbcYfxhWGDwYExjhF8AXqxegF5QXmRejF2gXFBetFkcW6hWUFUgVMhVMFaYV9RU5FnQWsxb2Fh0XQxdqF4UXnBevF9sXBRgrGE4YdhijGL8Y2RjzGBYZORlbGX0ZoBnGGeYZ9xnqGbsZfRkvGeYYmhhEGPMXnRc6F74WOBaqFSMVqBRPFO8TiBMTE7MSWhIBEpsRphvGG+4bIhxsHL0cDB1VHY8dvR3YHcodmh0mHbAcPRzVG10b5BqEGjMa6RmeGVkZFxnVGKMYexheGDcYDBj2F+gX3xfdF94X2xeWF0AX3haEFi4W3BWPFW8VeRXPFRcWURZ8FrMW+BY8F3gXrBfSF/cXHBhGGG4Ykhi0GNkYAhkfGTsZWBl9GaIZxRnlGQYaKBpGGlIaPxoRGtUZhxk1Gd8YhBgmGMgXaxcBF4wW/hV3FfgUjRQgFK8TMhPHEmUSCRKtEfYbGhw8HGccpxz1HEUdkR3HHesd8R3UHZQdDh2OHBYcsRtJG+UakRpKGgUatRluGS4Z9xjKGKMYgBhZGDQYKhghGBkYJBggGA4YwBdqFw8XwRZzFiQW1xWtFacV+RU7FmwWgxaxFvQWVxeqF+oXHBhQGIgYsBjUGPYYGBk7GV8ZfRmcGbsZ4xkKGi4aTRprGowaphqvGpUaaxoyGuQZhBkgGb4YUxjtF5cXQxfhFlQWzRVJFcoUThTRE00T2RJuEhASwRFaHIMckxyqHN8cMB2GHdQd7R3sHckdmB1VHeUcdxwOHLgbYxsSG9AalxpeGg8ayxmOGVsZHhneGKQYdRhPGEUYPhg+GFkYXBhHGPUXoBdJF/QWoRZPFgQW3hXZFSIWXRaMFpcWtxbtFkYXlxfgFx4YXBibGMkY8xgXGUEZbRmZGb8Z5RkLGjQaWxp+GqMaxxrqGv4a/xreGqoaaBoPGq4ZTRnyGJQYNRjbF3kXCxeBFvsVdRXqFGkU6hNjE+kSexIwEgYSwhzxHOwc7RwXHWwdyB0XHhEe5R2VHVAdCx24HGEcDBzHG4UbSBsaG/Aawhp2GjUa/BnLGXwZHRnJGI4YaBhaGFYYXhiMGJYYgRgtGNkXhBclF8oWdRYtFgsWDBZKFoAWrRasFr4W5RYsF3gXyRcTGFoYnhjUGAMZKhlfGZYZzRn8GSoaVxqAGqcayRr2GiEbSBtVG00bJBvlGpcaMRrRGXUZJRnYGIUYIhisFy0XphYhFpkVBRWBFAAUeBP4EogSVBJUEvEcOx1KHVQddh3EHRseaB5eHioeyh1xHR0d0ByIHEMcAxzTG6wbkxtuGz0b7RqgGlUaCBqnGUAZ7Ri1GJEYgBiIGKMY0BjNGKQYRhjrF5QXNRffFpAWWBZGFlcWiha1FtgW2RbiFvUWLhdsF7AX8hc0GHUYsxjqGBoZUxmNGckZ/xk1GmsanxrQGvsaKhtYG4MblhuTG28bLBvZGnAaFhrCGXMZIhnKGGUY6xdpF+EWXBbTFT8VtRQuFKcTLxPQEr4SxxISHX0dqB3EHd4dJB5zHr0etR6CHhoerh1IHfocwByKHEscKxwbHBgc9hu+G2YbChuoGjgaxhlaGRAZ3xi/GKsYwRjxGBkZBRnDGFcY9ReZFz0X7RapFoMWhBaoFs8W7xYGFwsXDRcLFzUXZBeXF8sXBBhCGIcYxxgAGTsZeBm2GfQZMhpxGrIa7xomG1cbhxu2G9Ib2Bu7G3YbIBu1GmMaFxrIGW0ZDRmmGC0YrBciF5sWExaAFfAUYxTcE3ATJhM6E0MTVB3FHQYeNB5NHooezx4QHwcf1R5uHgAelR07HQEd1hywHKEcmRyLHFccCxyeGy8bvxpKGtsZdhk3GQ4Z9BjwGA4ZPRlAGRAZuBhGGOEXiRdBFwAXxha6Fs0W/RYeFzYXRRdPF1IXTBdZF3EXlhe/F+8XJRhqGLAY9RgyGXAZsRnzGTcafRrFGggbRBt2G6Yb0xvvG/ob5hulG1Mb7xqcGksa8xmXGTcZ0BhbGNwXUBfKFkQWvBUtFZ4UGxTGE5UTrROqE6EdDx5kHqMevh7yHiwfYx9XHycfxB5aHu4dgx1HHSQdHx0gHRwd9xyrHEUcvxs+G8IaUxrtGZIZXxk9GSsZPRlhGYcZXBkMGZ8YKRjFF3EXRBcVF+UW9RYaF1IXbxeCF4oXmRefF5sXhReEF5wXvBfiFw8YURicGO8YLhltGa8Z9Rk+Gowa2BofG10bkhvAG+kbAxwQHAUcyxuAGyQbzhp0GhAatRlZGfMYghgHGHgX8hZyFvYVahXcFF0UIRQMFB4UCxTmHVIesB77HiQfVB+GH7gfrB94HwcfoB48HtsdnB1zHWodVh05HQcdthxQHMobTBvVGnEaGhrPGaYZjBl+GZMZoBmgGVYZ8hh7GAkYtRd4F1MXLxcQFzQXZRehF8AX1RffF+kX6hfgF8AXtBe+F9oX+hcfGFMYmRj1GDgZeBm5GQIaThqeGukaMBtxG6cb1Rv4GwscERwFHNobnxtOG/QalRowGtQZehkeGbcYRBi6FzUXtRY8FrMVKxW5FIoUexR+FFoUKB6THvQeSh+FH7Mf4B8OIAEgyB9CH90ehx44Hvcdwx2oHW8dLB3wHKMcRxzMG1gb7RqXGlIaGhr7GecZ3RnsGdcZphlDGc8YUxjpF6sXjRdnF00XQBd0F60X7BcRGCsYOhg8GDQYIRgBGO4X7BcGGCIYQBhgGJ0YABlHGYoZyRkVGmMasxr6Gj8bghu6G+cbBhwNHAoc+RvgG7gbcxsWG7MaTxryGZsZTRnyGIoYBhiDFwIXhhYBFoEVHxX3FOgU2BSiFFgesx4VH3Mfwx8BIDMgViA6IPQfbR8NH74eeh4rHt4drB1qHSMd5ByYHEAc0RtuGxYb1BqjGn4aZhpMGjIaGRrhGZEZJRmuGDMY4BeyF58XfBdwF3oXtxfzFy0YVhh5GJcYmRiNGHIYThg2GC0YPhhUGG4Yhhi0GP8YRRmJGcwZGhppGrca/hpCG4QbvRvqGwUcBBz2G9kbxBuqG38bLBvNGmYaBxquGWEZCRmjGCQYoxclF68WPBbRFYYVYxVPFSsV4RR+HsQeIx+JH/AfRSCEIJcgZCANIJEfNh/rHq4eSx7gHZQdVR0bHd4ckBw6HNgbiRtHGxwbARvwGtwatxqCGjAa1BlvGQIZjRgYGOQXwhewF5IXlxe6F/wXNhhqGJUYwxj0GPwY7xjLGKEYhRh5GHwYihijGLkY1Rj3GDkZfxnIGRgaZxq0GvsaPxt+G7gb5hv+G/Yb3RuvG5gbiBt+Gzwb5Bp5GhYauhlpGQ0ZphgqGK0XNBfIFm0WHxbrFc4VsxV5FRsVtR70Hkgfpx8WIHgguyC0IGEg9R+HHzUf8R63Hlke7x2VHVIdGh3jHKccZhwUHM8blRt5G2cbVhsqG+galRooGrwZTxneGHEYCxjkF8sXuxevF8YX+hc9GHIYmxjNGAYZRRlTGUQZFhnqGNEYzBjPGNcY5Rj2GAgZGxlRGY4ZzxkaGmUarRr0GjgbeBuwG9ob7hvaG7YbhBtkG08bSBsVG8waahoLGrAZYRkKGasYQBjUF2wXDRe/Fn0WUBYuFgkWwhVnFfQeOR97H8ofOCChIOEguSBCIMAfYR8bH94epx5cHgYeph1aHRwd7xzQHLIcchwwHPUb5BvRG7QbXhv2GoMaDhqdGS8ZuxhYGAUY5BfPF8QX0Rf6FzsYexipGMYYABlDGZAZoxmRGVkZLRkbGSQZLRkxGS8ZOBlGGVoZfhmqGd4ZHhphGqMa6hovG3AbpBvKG9kbthuIG1cbKxsIG/IazBqXGkga7xmaGVEZAxmzGF8YDhi9F20XJRfkFrMWhxZWFggWvhU0H4wf0B8ZIHog2yAQIdQgTiDFH3AfLB/uHrAebB4gHsUddR0zHQ8dAh35HNAcmhxgHDscDhzUG2Qb6RpqGvYZiBkeGbIYXBgZGPwX7hfsFw8YRhiMGMUY6xgBGTsZgxnYGeoZ1xmdGXcZcBmJGZQZlBmGGYMZiRmbGbQZ1Bn9GTIaahqlGusaMBtyG6YbyxvYG6sbdRtCGxAb5BrBGp4achozGukZnxlfGRYZzRiMGFEYFBjLF4QXQRcLF9UWmxZVFhkWdB/rHz0ghyDUICEhRiH9IHkg9R+mH14fFx/NHoUePB7uHZ4dWR0+HTodPB0vHQod1ByEHCocxRtIG8kaSxrgGXoZGBm9GHYYPxgnGCEYKhhkGKQY6BgYGTcZRxl9GcUZHxorGhca4BnGGcwZ9xkBGvwZ5xnUGdAZ3hnwGQkaKRpQGnwasBrzGjcbexuyG9kb5RuxG3UbQBsLG9kaqxqCGlcaJxrwGbgZghk7GfUYxBicGHAYKRjfF5YXWhcaF9wWqBZ3FrEfLyCSIOggMyFvIYEhMCG4IEIg9x+pH1wfFB/OHogePh7rHaAdhx2HHY4dfR1RHREdqxw5HL8bOxu9GkYa4xmCGSUZ1RicGHQYZBhqGIUYyRgPGVMZdxmLGZMZxBkLGmYadhpmGjUaIRouGmEabRplGkcaLholGjMaQBpQGmMafhqfGsgaARtAG4MbvBvkG/IbuRt4G0IbDRvaGqgafBpSGisa/BnKGZgZVBkUGe4Y0xiyGHMYLhjpF6cXZRcpFwQX2BbqH10g0SA+IZYhwyHCIWohByGoIGAgCiC4H4EfQR/8HrAeVx4FHuUd5h3rHbwddh0fHbMcPBy/GzwbxBpWGvwZnxlCGfkYzRi3GLAYxxj4GD8ZhhnMGeEZ6BnjGRAaUxqtGskawxqaGoYalBrHGtcazhqnGo4ahxqXGqAapxqqGrsa0BrrGhYbShuLG8Qb7Rv9G8IbfxtIGxYb5hq2GokaXxo6Ggoa1hmiGWQZKxkMGfcY3RirGHUYOhjyF7QXgRdmFz0XLCCcIBchiyHpIQsi/iGdIUAh7SCxIGcgISDxH7UfcR8jH8YebR46HiMeDR7GHW4dDB2iHDEcvBs/G80aZRoUGr4ZZxklGQMZ+RgEGSsZahmyGfkZPhpLGkcaMxpZGpka8hoXGxwb/hrtGvkaJRs6GzIbCRv0GvEaBBsMGwwbAxsEGwwbHRs+G2kbohvWG/4bDxzUG44bUhsfG+4avhqQGmUaPRoMGtgZpRlvGUAZKxkaGQMZ0xijGG8YLRj+F9oXwxedF3Yg7SBiIdAhKyJIIjMiyCFkIREh6SDBIJcgZiApIOUflh85H9oehx48HvIdmR05HdccdxwXHLQbRRvaGnUaLBrgGZUZWhk9GToZYBmXGdsZIxppGqoatRqnGoMaohrdGjMbYRtxG2IbVhteG3wbkxuQG2wbXxtjG3sbhBuBG20bWxtTG14behueG8ob9BsVHCgc8BuoG18bJxv0GsMakhpjGjQaAhrQGaEZdBlSGUoZPBkjGewYuBiGGFkYQhgzGBwY+Be4IC8hnyEGIl0icCJSIuMhdiEdIfog5yDRIKAgZCAgIM4fbx8MH6ceRR7kHX4dFh2uHE0c8xubGz4b4RqHGkcaChrQGaEZixmLGbsZ9xk8GoQayhoNGx4bEBvoGv0aLxt6G6obwhvAG7gbvhvTG+kb6RvOG8UbyxvhG+sb5xvRG7cbpxurG8Ab2hv5GxYcLxxAHAscxRt1GzYb/RrIGpMaXxorGvwZzxmnGYMZaRloGVcZORn+GMsYoBiGGIEYgRhqGEYY7yBeIckhLCJ7In0iUyLtIXUhDCHaIM0gwSCUIFkgFSC9H1of9B6QHjke5B16HQgdlBwkHMMbbBsoG+IanBpnGj4aHRr/GfAZ8BkVGkoaixrPGhkbZhuFG4QbZhtxG5IbyRv1GxAcGBwSHBccKBw8HD4cLRwkHCYcNBw8HDocLRwZHAscBxwRHB4cMBw/HEwcVRwnHOcbkxtLGwkbzhqSGlkaIxr7GdgZuRmeGYgZghloGUEZChneGL4YtBi7GMIYqxiEGCshmCH+IVQiiSJvIjEizyFYIesgryCiIJogcCA0IO8fnB9BH+Mehx42HuUdeB0CHYccEhyqG08bHBvnGrQajBp1GmgaVxpSGlYadRqjGt0aHRtnG7kb5BvvG94b4Rv2GxwcQRxbHGYcYBxiHG0cexx+HHEcZBxeHGEcYxxhHFkcSBw4HC0cLhwzHDwcQxxIHEocKBz2G7IbaxslG+IaoRpjGi0aCBrqGdAZuRmnGZ0ZfxlWGSMZ/xjmGOQY7hj1GNwYshhtIeEhQSKBIoAiOSLcIXghESGzIHMgXyBRICgg6R+kH2IfHx/aHo8eQB7pHXodBR2PHCIctBtNGx0b9BrQGrgarxqvGqgarRq+Gt4aBRszG24btRsEHDkcTxxKHEwcWxx1HI8coBymHJ0cmRyYHKAcnRyNHHYcYhxUHEwcRRw+HCocFhwBHP8bAhwLHBIcFBwPHP8b6xvQG5kbWBsNG8cahxpRGioaCRrsGdcZxhm4GZ4ZfRlQGTIZHhkVGRYZFBn3GMcYtSEoInwioyJsIgQilCE3IeQglyBQIDAgGiDyH7IfbB80H/8eyR6HHjge3x1zHQMdkxwrHMAbXRs3Gxgb/xr0GvYaARsIGxwbORtbG3kblRvGGwUcURyKHKccqhymHKscthzCHMccxRy2HKocoRykHJ4cjBxqHEocLhwgHBYcERz9G+MbxRvAG8MbzRvXG9wb1xvVG9Yb1xu0G38bNhvwGq4adxpPGi0aDxr7GekZ1Rm+GaEZfBllGVUZShlBGTMZEBnZGAciaiKpIq8iRCLPIWQhGyHkIKwgWSAnIAEg3h+eH1YfGB/fHqYeZB4UHrsdXh34HI0cJBzPG40bextlG1AbSxtVG2kbhBuqG9gb+xsLHA4cKhxdHKIc1hzvHPAc4hzWHM0cxhy7HKscjxx6HGwccRxrHFUcKhwAHNsbyxvDG8QbsRuUG2obZhtrG3kbjRucG6MbqButG7UbqxuSG18bHxveGqMaexpaGjwaJxoSGvcZ3BnCGaYZlxmOGYcZcRlSGSgZ4RhlIrci1CK1IiMipyFFIRQh8SDCIGMgICDsH88flB9OHwQfwh6AHjce5R2SHUYd7hyOHCsc7BvGG8EbthuqG7EbxhvmGw4cPxxzHJQclxyFHI0crxzkHAsdGh0THfgc3hzFHLEcmxyCHFwcPhwrHDIcLRwZHOYbtBuGG3MbbBtyG2MbQxsOGwgbDxsgGzwbVhtoG3IbfBuLG5YbkhtzGzwb/xrFGp4afRpfGkkaMxoWGvsZ4hnMGcIZvRm1GZQZZxkyGd4Y3iIbI/4iqyIQIpohSSE8IRoh3iBsIBsg4R/MH6AfYx8DH6oeUR7yHaIdXh0qHeYcmxxOHCQcDxwOHA8cFhw4HGIckBy2HN4cBh0dHRYd+xzuHPUcCh0PHQMd6By+HJkceBxkHE8cOBwLHOgb0RvaG9sbzxubG2MbKxsUGw0bGBsMG+warxqkGqkauxrgGgIbHBsqGzobUhtkG2obWhsyGwQb1RqtGokabhpWGkEaMBoZGgAa6RngGdkZwBmZGWYZIBnCGE0jfCMvI7MiEiKkIV8hZSE/IfoggCAlIOMfzB+nH20fAR+YHjAewR10HTsdHh3wHLgcfBxgHFkcYxx0HI0cwhz4HC4dTx1sHYUdiR10HUwdKh0YHREd/RzeHLMcfRxOHCYcERz8G+kbuRuRG3QbgRuGG4IbTRsRG9EatRqsGr0atxqYGlQaQRpBGlMafRqmGsYa2xrzGhIbLRs+GzwbIxsBG9wasxqOGnUaXBpHGj4aKhoSGv0Z9hntGcsZnxlpGRUZrxifI9QjcyPoIk0i6CGlIZMhXSETIa8gVSAHINQfnh9cH/semB4yHscdfR1JHT0dJh0EHcYcpxyhHM0c+RwkHVMdfh2mHcIdzx3QHasdeB07HQQd3xzIHLAcjxxkHCsc9hvGG60bmhuLG2AbNxsTGyUbLhsoG/Uauxp6GlQaSBpfGmMaShoEGuIZ1RnkGQsaMhpVGncamxrEGusaBxsPGwEb6hrJGqQagRpmGk4aORotGhkaBBr2GfMZ7hnSGaoZdRkfGbYY6iMfJK8jGCOCIiEi2iGwIW8hJCHTIHsgJSDcH5cfUB/6HpseOR7VHY0dXR1dHVgdSh0XHfwc+hw8HXsdtB3ZHfUdCR4WHhAe+h22HWsdGx3THJ8cehxgHD4cFRzaG6AbZxtJGzYbLBsGG94asxrKGtYa0xqhGmYaIhr0GeUZARoOGvsZuhmJGW4ZdhmYGb4Z5RkSGkEacxqkGska2BrWGskarRqKGmgaTRo2GiIaFRoDGvIZ7RnvGe4Z1xmxGXsZIxm4GB8kQiTMIzMjoiIzItchlyFWIRQhzCB9ICwg4B+YH1EfBh+uHlMe+x24HYgdgh2AHYAdgB1/HYYdvB32HS0ePR43HiIeAh7gHboddR0kHc0cfxxFHBwcBBznG8cbjhtPGwob5BrOGskaqxqFGlcacRqFGpEaWRoWGssZmRmGGZ4ZshmtGYEZRRkaGQwZJBlIGXQZphndGRoaThp1GoQajBqJGnMaThoqGg8a/BntGeUZ3RnYGdwZ5BnnGdQZrBlzGRUZqhhYJGok7iNUI8EiRCLXIYUhQyEGIcUgfSAyIOYfnB9VHxIfwx5xHiUe5x23Ha8dsh3BHesd/x0KHi4eXR6MHoceZB4rHuQdqB1zHTEd3xyDHC8c7hu+G6Ybjxt3G0IbABuyGoMaaRplGk8aLRr9GRgaMxpNGhQazRl7GUMZKxk9GVUZWxlEGQMZyxiqGLcY1RgGGT0ZeRnAGfQZGxotGkAaSBo3GhAa6BnMGb0ZtBmxGbQZuhnGGdIZ2hnMGaYZbBkOGaQYpiSlJCkkiyPhIlci4iGMIUYhAiG8IHIgKyD3H68fYx8gH98enx5gHiQe9R35HQ8eMB5fHm8ebB5pHnEeeh5lHjMe7h2YHU0dCx3fHKAcUBzyG6MbYxtEGy4bHhv4Gr4achoyGgwaARryGdUZqhnAGd8ZBBrfGaIZShkEGdwY3BjwGP0Y+BjIGJQYZhhiGHQYoRjbGBoZXRmJGa0ZxxnrGQEa8xnGGZYZdRlnGWQZahl4GYcZlRmjGa4ZsxmaGW4ZJxnAGOck3SRqJM8jESN2IvQhmCFLIQMhuSBvIC4gDCDEH3MfMB/8Hs8enx5qHj8eTB5uHpsexx7MHrkekR5zHloeNx77Ha0dTB30HKYcihxaHBgctRtcGwwb5RrOGsQarBp7GjMa5RmzGZ8ZlRl+GVYZahmLGbkZpxlzGRkZyBiRGH8YjhifGKsYixheGCYYExgYGEIYfhi+GP0YIhlCGWMZkxm2Ga0ZfRlGGR4ZEhkTGSIZOhlSGWIZcBmAGZUZihluGT8Z3RjfJAUlzyRgJKAj4CI1Ir4hZCEYIdogniBmIDog6R+PH0cfHx8GH/Ie3h7NHs8e3x7yHucevh6EHkMeER7pHccdlh1aHQAdpBxMHBsc7Ru+G3UbJRvQGpYachpiGlQaMxr+GawZbxlJGTsZJBkEGRcZNxllGVkZMBnoGJsYXhg3GDkYQxhUGEMYJhj9F+EX3RcDGD4YehivGM0Y6BgGGTEZUxlbGTMZ/xjKGLkYuxjUGPQYEBkaGSsZQBlbGWYZZhlQGf8Y1SQoJSgl4yQoJEojfCLuIYohOyEGIdQgoCBqIBIgsx9nH0ofRB9KH1EfVB9HH0MfOh/8HqoeTh72HbEdeh1WHTAdAx2xHFUc8xuwG4IbYhsyG+walhpLGhoaARr8GekZyRl1GS8Z9hjjGM0YshjEGOQYEhkKGewYtBhtGCoY8RflF+kX/hf7F+0X0ReuF6MXxRf+FzYYYBh4GI4YqhjOGPAYBRnnGLYYeBhjGGUYhhisGMwY0hjlGAAZIRlCGV0ZXhkfGb4kEyUdJe8kbCSzIwAjgyIkItMhjiFCIfUgsCBmIBkgzR+3H7kfxh+2H5MfXR8rH/cetR5oHhMeth1iHRcd5Ry8HJQcURwCHKwbYBsmG/oa1RqiGmIaGxrgGa8ZoRmVGYoZTBkMGcoYpBiEGGgYfBiZGL8YthibGGoYLRjxF7oXohecF64XrBeiF5IXdRdrF4oXvBfrFwwYIxg5GFQYbhiEGJEYgRhjGDYYJBgkGEIYYBh6GIYYnRi9GO4YHxlJGVUZMBmpJP4kDiX2JKckFSR/IxUjvSJrIhYisSFMIfoguyCAIDUgIyArIDsgEyDMH24fEB+0Hm0eJB7WHXUdFR24HHccSRwlHPEbsBtkGxAbyxqSGngaVhotGuoZpRlfGUgZQRlLGSIZ6RidGGYYPBggGDQYThhsGGMYShghGO0XuBeDF18XTxdeF10XWBdRFzkXMhdNF3cXnhe2F8wX4xf9Fw0YGBgdGBsYDxjzF+UX5Bf+FxUYKRg8GFYYehi6GPsYNBlLGT8ZsCTdJMEkkCRZJAUksyN6Izwj9SKZIjMizSFzITEh9yC2IIYgXiA9IPYfmx8zH8seZh4PHsMdfR0vHdocgxwzHPQbvxuNG1MbExvIGoIaQxodGvgZ1BmiGWwZMhkJGfcY+RjgGLMYcxg7GA0Y6xf3FwoYIxgbGAMY2ReqF3oXShckFxEXGBcSFwgX+RbjFtsW7xYPFy4XQhdaF3EXhxeXF6QXrxeyF68XoxenF7MXyxfeF+8X/xcdGEcYiBjLGAgZLBklGbYkuyRzJCokCST0I+Uj3SO3I3wjGSOyIksi6iGlIWohMyHlII4gPCDXH2kf+B6HHhcesR1jHSQd6ByfHE0c7xufG1kbKRv3GsIafxo5GvMZwhmbGXsZWhkyGQQZyxitGKgYnRh+GEkYDxjeF7UXuhfHF9oX0xe8F5IXZxc8FxAX6hbSFtEWyBa4FqAWjRaFFpEWqBa+Fs8W5xb/FhEXIBcwF0AXSRdPF1MXaReCF5gXpxe1F8EX5BcUGFYYmxjdGAwZDBmXJHMkGiTAI4EjYiNOI0EjFiPeIpciPCLZIXQhIiHcIKcgViD8H68fVx/5HpQeLx7JHWMdDB2+HG8cIhzVG40bSxsPG98arRp4Gjsa+hm4GYUZWRk0GRUZ8xjPGJ4YehhgGFYYOhgNGNkXqxeFF3oXfheRF40XeRdUFykX/hbWFrcWoxahFpEWfhZnFlEWRhZSFmUWdhaCFo4WmhaoFrcWxxbXFuEW6xb6FhsXPxdYF2sXfBeNF7gX8Rc3GHsYuRjjGOQY"};
 // le plan des canons n'existe que pour Superbagnères (fichier des canons fourni)
 const CANONS = DOM.canons ? CANONS_SB : [], CAN_SUN = DOM.canons ? CAN_SUN_SB : [];
 const START_N = DOM.canonsMin || 25, START_TW = -3;   // il faut au moins 25 canons à −3 °C humide ou moins
@@ -3005,6 +3017,65 @@ const CAN_LAYERS = [
     {t:"à l'ombre, refroidi de 0,3 °C ou plus", c:"#6da7ec", f: x => x.dT <= -0.3}, {t:"pas d'effet (nuit, nuages, ombre légère)", c:"#5b6c7e", f: () => true}]}
 ];
 function canLayerBins(){ return (CAN_LAYERS.find(l => l.id === canLayer) || CAN_LAYERS[0]).bins(); }
+const STORE_CANRELIEF = "neigeSB.canonsRelief";
+let canReliefOn = loadJSON(STORE_CANRELIEF) !== false;   // activé par défaut
+let reliefCache = null;
+// relief sous le plan : ombrage (lumière du nord-ouest) teinté selon l'altitude, courbes de niveau tous les 50 m (200 m marquées)
+function reliefLayer(X, Y, W, H){
+  const R = RELIEF_SB, key = W + "x" + H;
+  if(reliefCache && reliefCache.key === key) return reliefCache.svg;
+  const bin = atob(R.b64), nx = R.nx, ny = R.ny, Z = new Float32Array(nx * ny);
+  for(let i = 0; i < Z.length; i++) Z[i] = (bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8)) / 4;
+  const lon = c => R.w + (R.e - R.w) * c / (nx - 1), lat = r => R.n - (R.n - R.s) * r / (ny - 1);
+  const dx = (R.e - R.w) / (nx - 1) * Math.cos(42.767 * Math.PI / 180) * 111320, dy = (R.n - R.s) / (ny - 1) * 110540;
+  let zmin = Infinity, zmax = -Infinity; Z.forEach(z => { if(z < zmin) zmin = z; if(z > zmax) zmax = z; });
+  // ombrage
+  let img = "";
+  try{
+    const cv = document.createElement("canvas"); cv.width = nx; cv.height = ny;
+    const cx = cv.getContext("2d"), id = cx.createImageData(nx, ny), az = 315 * Math.PI / 180, el = 45 * Math.PI / 180;
+    for(let r = 0; r < ny; r++) for(let c = 0; c < nx; c++){
+      const z = (rr, cc) => Z[Math.max(0, Math.min(ny - 1, rr)) * nx + Math.max(0, Math.min(nx - 1, cc))];
+      const gx = (z(r, c + 1) - z(r, c - 1)) / (2 * dx), gy = (z(r - 1, c) - z(r + 1, c)) / (2 * dy);   // pente vers l'est et vers le nord
+      const sl = Math.atan(Math.hypot(gx, gy)), asp = Math.atan2(-gx, -gy);   // direction où la pente descend (0 = nord)
+      const hs = Math.max(0, Math.cos(el) * Math.cos(sl) + Math.sin(el) * Math.sin(sl) * Math.cos(az - asp));
+      const t = (Z[r * nx + c] - zmin) / (zmax - zmin), f = 0.35 + 0.85 * hs, o = (r * nx + c) * 4;
+      id.data[o] = Math.min(255, (18 + 30 * t) * f); id.data[o + 1] = Math.min(255, (27 + 36 * t) * f); id.data[o + 2] = Math.min(255, (38 + 44 * t) * f); id.data[o + 3] = 255;
+    }
+    cx.putImageData(id, 0, 0);
+    const x0 = X(R.w), y0 = Y(R.n), x1 = X(R.e), y1 = Y(R.s);
+    img = `<image href="${cv.toDataURL()}" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none"/>`;
+  }catch(e){ img = ""; }
+  // courbes de niveau (carrés en marche) : un chemin pour les courbes fines, un pour les marquées
+  const P = (r, c) => [X(lon(c)), Y(lat(r))];
+  const segs = {minor: [], major: []}, labels = [], cp = CANONS.map(c => [X(c[2]), Y(c[1])]);
+  const far = (x, y) => Math.min(...cp.map(q => Math.hypot(q[0] - x, q[1] - y)));   // distance au canon le plus proche (px)
+  for(let lev = Math.ceil(zmin / 50) * 50; lev <= zmax; lev += 50){
+    const major = lev % 200 === 0, out = major ? segs.major : segs.minor; let best = null;
+    for(let r = 0; r < ny - 1; r++) for(let c = 0; c < nx - 1; c++){
+      const a = Z[r * nx + c], b = Z[r * nx + c + 1], d = Z[(r + 1) * nx + c], e = Z[(r + 1) * nx + c + 1];
+      const idx = (a >= lev ? 8 : 0) | (b >= lev ? 4 : 0) | (e >= lev ? 2 : 0) | (d >= lev ? 1 : 0);
+      if(idx === 0 || idx === 15) continue;
+      const it = (v1, v2) => (lev - v1) / (v2 - v1);
+      const top = () => { const k = it(a, b), p = P(r, c), q = P(r, c + 1); return [p[0] + (q[0] - p[0]) * k, p[1]]; };
+      const bot = () => { const k = it(d, e), p = P(r + 1, c), q = P(r + 1, c + 1); return [p[0] + (q[0] - p[0]) * k, p[1]]; };
+      const lef = () => { const k = it(a, d), p = P(r, c), q = P(r + 1, c); return [p[0], p[1] + (q[1] - p[1]) * k]; };
+      const rig = () => { const k = it(b, e), p = P(r, c + 1), q = P(r + 1, c + 1); return [p[0], p[1] + (q[1] - p[1]) * k]; };
+      const L = {1: [[lef, bot]], 2: [[bot, rig]], 3: [[lef, rig]], 4: [[top, rig]], 5: [[lef, top], [bot, rig]], 6: [[top, bot]], 7: [[lef, top]],
+        8: [[lef, top]], 9: [[top, bot]], 10: [[lef, bot], [top, rig]], 11: [[top, rig]], 12: [[lef, rig]], 13: [[bot, rig]], 14: [[lef, bot]]}[idx];
+      L.forEach(([f, g]) => { const p = f(), q = g(); out.push(`M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`);
+        if(major){ const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+          if(mx > 24 && mx < W - 24 && my > 26 && my < H - 18){ const sc = -Math.min(far(mx, my), 28) + Math.abs(mx - W / 2) * 0.02;   // loin des canons
+            if(!best || sc < best.sc) best = {sc, x: mx, y: my, ang: Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI}; } } });
+    }
+    if(best && best.sc < -12){ let a = best.ang; if(a > 90) a -= 180; if(a < -90) a += 180; labels.push(`<text x="${best.x.toFixed(1)}" y="${best.y.toFixed(1)}" transform="rotate(${a.toFixed(0)} ${best.x.toFixed(1)} ${best.y.toFixed(1)})" dy="3">${lev}</text>`); }
+  }
+  const svg = img + `<path d="${segs.minor.join("")}" fill="none" stroke="#b3c1d0" stroke-opacity=".22" stroke-width=".5"/>` +
+    `<path d="${segs.major.join("")}" fill="none" stroke="#b3c1d0" stroke-opacity=".5" stroke-width=".8"/>` +
+    `<g font-size="8" fill="#c8d3de" text-anchor="middle" stroke="#131d28" stroke-width="2.4" paint-order="stroke" style="pointer-events:none">${labels.join("")}</g>`;
+  reliefCache = {key, svg};
+  return svg;
+}
 function canMapSVG(st, lit){
   const lat0 = 42.767, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
   const lons = CANONS.map(c => c[2]), lats = CANONS.map(c => c[1]);
@@ -3012,10 +3083,11 @@ function canMapSVG(st, lit){
   const W = 360, pad = 12, sc = (W - 2 * pad) / ((x1 - x0) * kx), H = Math.round((y1 - y0) * ky * sc + 2 * pad + 14);
   const X = lon => pad + (lon - x0) * kx * sc, Y = lat => pad + 14 + (y1 - lat) * ky * sc;
   const bins = canLayerBins(), col = x => (bins.find(b => b.f(x)) || bins[bins.length - 1]).c;
-  let s = `<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#131d28"/>`;
-  s += `<text x="${W - 14}" y="18" fill="#8597ab" font-size="11" text-anchor="end">N ↑</text>`;
+  let s = `<defs><clipPath id="canClip"><rect x="0" y="0" width="${W}" height="${H}" rx="10"/></clipPath></defs><rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#131d28"/>`;
+  if(canReliefOn) s += `<g clip-path="url(#canClip)">${reliefLayer(X, Y, W, H)}</g>`;
+  s += `<text x="${W - 14}" y="18" fill="#b3c1d0" font-size="11" text-anchor="end" stroke="#131d28" stroke-width="2.4" paint-order="stroke">N ↑</text>`;
   const m500 = 500 * kx / kx * sc;   // échelle : 500 m
-  s += `<line x1="${pad}" x2="${pad + m500}" y1="${H - 8}" y2="${H - 8}" stroke="#8597ab" stroke-width="2"/><text x="${pad + m500 + 5}" y="${H - 4}" fill="#8597ab" font-size="10">500 m</text>`;
+  s += `<line x1="${pad}" x2="${pad + m500}" y1="${H - 8}" y2="${H - 8}" stroke="#b3c1d0" stroke-width="2"/><text x="${pad + m500 + 5}" y="${H - 4}" fill="#b3c1d0" font-size="10" stroke="#131d28" stroke-width="2.4" paint-order="stroke">500 m</text>`;
   const order = CANONS.map((c, k) => k).sort((a, b) => st[a].ready - st[b].ready);   // les canons prêts par-dessus
   if(lit) lit.forEach(k => { const c = CANONS[k]; s += `<circle cx="${X(c[2]).toFixed(1)}" cy="${Y(c[1]).toFixed(1)}" r="6.5" fill="none" stroke="#ffd54a" stroke-width="1.6" opacity=".9"/>`; });
   order.forEach(k => { const c = CANONS[k];
@@ -3095,6 +3167,7 @@ function renderCanons(){
   st.forEach(x => cnt[bins.findIndex(b => b.f(x))]++);
   document.getElementById("canLegend").innerHTML = bins.map((b, k) => `<span><i style="background:${b.c};border-radius:50%"></i>${b.t} · ${cnt[k]}</span>`).join("") +
     (sNow ? `<span><i style="background:none;border:2px solid #ffd54a;border-radius:50%"></i>au soleil</span>` : "") +
+    (canReliefOn ? `<span><i style="background:none;border-top:1px solid #b3c1d0;height:0;border-radius:0;vertical-align:3px"></i>courbes de niveau tous les 50 m (marquées et chiffrées tous les 200 m)</span>` : "") +
     `<span><i style="background:#3fc43f"></i>barres : canons prêts (scénario médian ; trait = du plus doux au plus froid des 5 scénarios) ; vert : démarrage probable, jaune : incertain, orange : le vent empêche</span>`;
   // numéros : on affiche d'abord la liste la plus courte (prêts, ou pas prêts quand presque tous le sont)
   const sortN = arr => arr.sort((a, b) => parseInt(a) - parseInt(b) || a.localeCompare(b));
@@ -4632,7 +4705,7 @@ addEventListener("resize", () => { clearTimeout(histResizeT); histResizeT = setT
 
 /* ---------- Onglets ---------- */
 const STORE_TAB = "neigeSB.onglet";
-const TABS = ["resume", "cal", "graphs", "tables", "hist", "simu", "reglages"];
+const TABS = ["resume", "cal", "carte", "graphs", "tables", "hist", "reglages"];
 const NO_ALT_TABS = ["simu", "reglages"];   // onglets où le choix d'altitude ne sert pas
 let curTab = "resume";
 function showTab(t, scrollTop){
@@ -4645,7 +4718,7 @@ function showTab(t, scrollTop){
     b.setAttribute("aria-selected", x === t); b.tabIndex = x === t ? 0 : -1;
   });
   document.getElementById("altBox").classList.toggle("hidden", NO_ALT_TABS.includes(t));   // l'altitude ne sert pas ici
-  if(t === "simu") renderSimu();
+  if(t === "reglages") renderSimu();   // le simulateur est dans les Réglages
   if(t === "hist"){ renderHist(); histLoad(); }
   if(t === "graphs"){ document.getElementById("spagScroll").scrollLeft = spagScrollX;
     if(results && graphHour != null) pickHour(graphHour, null, true); }   // tous les graphiques montrent l'heure choisie
@@ -4888,6 +4961,8 @@ document.getElementById("localOn").addEventListener("change", e => {
   localOn = e.target.checked; saveJSON(STORE_LOCAL, localOn); canDayCache = null;
   if(models.length){ applyLocal(); analyse(); render(); showCalcStatus(); } else renderLocalPts(); });
 document.getElementById("canSun").addEventListener("change", e => { canSunOn = e.target.checked; saveJSON(STORE_CANSUN, canSunOn); renderCanons(); });
+document.getElementById("canRelief").checked = canReliefOn;
+document.getElementById("canRelief").addEventListener("change", e => { canReliefOn = e.target.checked; saveJSON(STORE_CANRELIEF, canReliefOn); renderCanons(); });
 document.getElementById("secCanons").addEventListener("click", ev => {
   const db = ev.target.closest("button[data-cand]"), hb = ev.target.closest("[data-h]"), pt = ev.target.closest("[data-k]");
   const lb = ev.target.closest("button[data-canl]");
@@ -4896,7 +4971,7 @@ document.getElementById("secCanons").addEventListener("click", ev => {
   else if(hb){ can.hour = +hb.dataset.h; renderCanons(); }
   else if(pt){ can.sel = +pt.dataset.k; renderCanons(); }
 });
-document.getElementById("tab-simu").addEventListener("click", ev => {
+document.getElementById("secSimu").addEventListener("click", ev => {
   const st = ev.target.closest("button[data-sim]"), md = ev.target.closest("button[data-simm]");
   if(st){ sim[st.dataset.sim] += parseFloat(st.dataset.d); sim.src = "auto"; renderSimu(); }
   else if(ev.target.closest("#simAuto")){ sim.src = "auto"; renderSimu(); }

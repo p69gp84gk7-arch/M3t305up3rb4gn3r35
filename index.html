@@ -4748,7 +4748,7 @@ addEventListener("resize", () => { clearTimeout(histResizeT); histResizeT = setT
 /* ---------- Onglets ---------- */
 const STORE_TAB = "neigeSB.onglet";
 const TABS = ["resume", "cal", "carte", "graphs", "tables", "hist", "reglages"];
-const NO_ALT_TABS = ["simu", "reglages", "hist"];   // onglets où le choix d'altitude ne sert pas
+const NO_ALT_TABS = ["carte", "reglages", "hist"];   // onglets où le choix d'altitude ne sert pas (la carte et le temps de fonctionnement couvrent toutes les altitudes)
 let curTab = "resume";
 function showTab(t, scrollTop){
   if(!TABS.includes(t)) t = "resume";

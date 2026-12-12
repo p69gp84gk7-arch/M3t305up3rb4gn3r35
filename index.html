@@ -392,6 +392,12 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .can-start .d{color:var(--ink2);font-size:.9rem;margin-top:4px}
 .obs-remind{margin:8px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid #fab219;background:#2a2412;font-size:.92rem}
 .obs-remind button{margin-left:6px}
+.best-model{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--accent);background:#142233;font-size:.92rem}
+.best-model .bm-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.best-model .bm-btns button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--accent);background:none;color:var(--accent);font-weight:600}
+.best-model .bm-btns button.on{background:var(--accent);color:var(--accent-ink)}
+.best-model ol{margin:6px 0 0;padding-left:22px}
+.best-model .bm-x{float:right;margin:-4px -4px 0 6px}
 .obs-form{display:grid;gap:8px;margin:10px 0}
 .obs-date input{margin-left:6px;min-height:38px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:1rem}
 .obs-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -532,6 +538,7 @@ section.folded > h2{margin-bottom:6px}
       <p class="empty muted">Appuyez sur « Calculer » en haut pour charger les prévisions.</p>
     <div class="res hidden">
       <div id="basis" class="small ink2"></div>
+      <div id="bestRes" class="best-model hidden"></div>
       <section id="secDays">
         <h2>Jour par jour — <span class="diagAlts">1450, 1800 et 2000 m</span> <button type="button" class="info" data-info="jours" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="small muted" style="margin-bottom:8px">Chances d'avoir au moins 4 h de production dans la journée, et heures
@@ -594,6 +601,7 @@ section.folded > h2{margin-bottom:6px}
       <section id="secCurves">
         <h2>Modèles des courbes <button type="button" class="info" data-info="curves" aria-label="Explication" aria-expanded="false">i</button></h2>
         <div class="small muted" id="curvesSub"></div>
+        <div id="bestGr" class="best-model hidden"></div>
         <div class="tf-chips" id="curveChips" aria-label="Modèles affichés sur les courbes"></div>
       </section>
 
@@ -874,7 +882,8 @@ section.folded > h2{margin-bottom:6px}
     <section id="secObs" class="hidden">
       <h2>Mesures SnowMaster de la veille <button type="button" class="info" data-info="obs" aria-label="Explication" aria-expanded="false">i</button></h2>
       <div class="small muted">Chaque matin, recopiez les 4 moyennes « Ø » du tableau « Détails quotidiens » de SnowMaster (Météo, jour d'hier).
-        L'application les compare à ce qu'elle avait prévu la veille. Pour une valeur en dessous de zéro, touchez le bouton <b>−</b> à gauche de la case.</div>
+        Chaque moyenne regroupe plusieurs sondes de terrain de la tranche. L'application les compare à ce qu'elle avait prévu la veille.
+        Pour une valeur en dessous de zéro, touchez le bouton <b>−</b> à gauche de la case.</div>
       <div class="obs-form">
         <label class="obs-date">Jour mesuré <input type="date" id="obsDate"></label>
         <div id="obsInputs" class="obs-inputs"></div>
@@ -3274,6 +3283,7 @@ function renderCurves(){
   document.getElementById("curvesSub").textContent = curveSel.size
     ? `${curveSel.size} modèle${curveSel.size > 1 ? "s" : ""} tracé${curveSel.size > 1 ? "s" : ""} en lignes fines ; la ligne épaisse est leur moyenne. Les zones claires (dispersion) et les chances restent calculées sur tous les modèles utilisés.`
     : `Ligne épaisse = moyenne des ${used.length} modèles utilisés (Réglages). Touchez des modèles (tous ceux qui ont répondu, ${avail.length}) pour les tracer un par un ; la ligne épaisse devient alors leur moyenne.`;
+  if(typeof renderBest === "function") renderBest();
 }
 
 /* ---------- Graphique récapitulatif : toutes les données croisées sur la même ligne de temps ---------- */
@@ -3804,6 +3814,60 @@ function renderObs(){
   } else sk = `<p class="small muted">Les comparaisons commencent dès qu'un jour noté a été prévu la veille : l'application garde ses prévisions à chaque « Calculer »
     (pensez à calculer au moins une fois par jour).</p>`;
   document.getElementById("obsSkill").innerHTML = sk;
+  renderBest();
+}
+/* modèle le plus juste d'après les mesures SnowMaster de la veille (ou du dernier jour noté, 3 jours au plus) */
+const STORE_BEST_HIDE = domKey("neigeSB.modeleJusteMasque");
+function mLabel(k){ const [kind, id] = k.split(":"), m = (kind === "ens" ? ENS_MODELS : DET_MODELS).find(x => x.id === id); return m ? m.label + (kind === "ens" ? " (ens.)" : "") : k; }
+function bestOfDay(){
+  if(!OBS) return null;
+  const y = yesterdayKey(), lim = kUTCday(-3), k = Object.keys(obsData).filter(d => archive[d] && d >= lim && d <= y).sort().pop();
+  if(!k) return null;
+  const o = obsData[k], cls = OBS.filter(c => o[c.id] != null);
+  if(cls.length < 2) return null;
+  const err = vals => { const e = cls.map(c => vals && vals[c.id] != null ? vals[c.id] - o[c.id] : null).filter(v => v != null);
+    return e.length === cls.length ? {mae: mean(e.map(Math.abs)), bias: mean(e)} : null; };
+  const avail = new Set(models.map(m => mkey(m.kind, m.id)));
+  const rank = Object.entries(archive[k].models || {}).map(([m, v]) => Object.assign({k: m}, err(v))).filter(x => x.mae != null).sort((a, b) => a.mae - b.mae);
+  if(rank.length < 3) return null;
+  return {day: k, n: cls.length, rank, avail, mean: err(archive[k].mean), made: archive[k].made};
+}
+function kUTCday(off){ const t = parisNowKey().slice(0, 10); return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) + off)).toISOString().slice(0, 10); }
+function renderBest(){
+  const B = results ? bestOfDay() : null, elR = document.getElementById("bestRes"), elG = document.getElementById("bestGr");
+  if(!B){ elR.classList.add("hidden");
+    elG.classList.toggle("hidden", !OBS || !results);
+    elG.innerHTML = OBS ? `<span class="small muted">🎯 Notez les mesures SnowMaster d'hier (Réglages) : l'application proposera ici le modèle qui a été le plus juste.</span>` : "";
+    return; }
+  const ok = B.rank.filter(x => B.avail.has(x.k)), best = ok[0], top3 = ok.slice(0, 3).map(x => x.k);
+  if(!best){ elR.classList.add("hidden"); elG.classList.add("hidden"); return; }
+  const first = B.rank[0], sign = v => (v > 0 ? "+" : "") + num(v, 1);
+  const isOne = curveSel.size === 1 && curveSel.has(best.k), isTop = curveSel.size === top3.length && top3.every(k => curveSel.has(k));
+  const txt = `🎯 <b>${B.day === yesterdayKey() ? "Hier (" + dayLabel(B.day, true) + ")" : cap(dayLabel(B.day, true))}</b>, d'après les ${B.n} moyennes SnowMaster, le modèle le plus juste a été <b>${esc(mLabel(best.k))}</b> :` +
+    ` écart moyen <b>${num(best.mae, 1)} °C</b> (${Math.abs(best.bias) < 0.2 ? "sans écart net dans un sens" : sign(best.bias) + " °C : " + (best.bias > 0 ? "un peu trop doux" : "un peu trop froid")})` +
+    (B.mean ? `, contre ${num(B.mean.mae, 1)} °C pour la moyenne des modèles utilisés` : "") + "." +
+    (first.k !== best.k ? ` <span class="muted">(${esc(mLabel(first.k))} a fait mieux mais n'a pas répondu à ce calcul.)</span>` : "");
+  const btns = `<div class="bm-btns"><button type="button" data-best="one" class="${isOne ? "on" : ""}" aria-pressed="${isOne}">${isOne ? "✓ " : ""}Afficher ${esc(mLabel(best.k))} sur les courbes</button>` +
+    (top3.length === 3 ? `<button type="button" data-best="top3" class="${isTop ? "on" : ""}" aria-pressed="${isTop}">${isTop ? "✓ " : ""}Les 3 plus justes</button>` : "") +
+    (curveSel.size ? `<button type="button" data-best="none">Revenir à la moyenne</button>` : "") + `</div>`;
+  const list = `<details><summary class="small">Classement du ${dayLabel(B.day, true)} (${B.rank.length} modèles)</summary><ol class="small">` +
+    B.rank.slice(0, 8).map(x => `<li>${esc(mLabel(x.k))} : ${num(x.mae, 1)} °C (${sign(x.bias)})${B.avail.has(x.k) ? "" : " <span class=\"muted\">— absent de ce calcul</span>"}</li>`).join("") +
+    `</ol><p class="small muted">Un seul jour ne suffit pas à juger un modèle : le classement sur plusieurs jours est dans Réglages › Mesures SnowMaster.
+    Chaque moyenne SnowMaster regroupe plusieurs sondes de terrain de la tranche.</p></details>`;
+  const hidden = loadJSON(STORE_BEST_HIDE) === B.day;
+  elR.classList.toggle("hidden", hidden);
+  elR.innerHTML = `<button type="button" class="link bm-x" data-best="hide" aria-label="Masquer jusqu'à demain">✕</button>${txt}${btns}`;
+  elG.classList.remove("hidden"); elG.innerHTML = txt + btns + list;
+}
+function bestClick(ev){
+  const b = ev.target.closest("button[data-best]"); if(!b) return;
+  const B = bestOfDay(); if(!B) return;
+  const ok = B.rank.filter(x => B.avail.has(x.k)).map(x => x.k), a = b.dataset.best;
+  if(a === "hide"){ saveJSON(STORE_BEST_HIDE, B.day); renderBest(); return; }
+  curveSel = new Set(a === "one" ? ok.slice(0, 1) : a === "top3" ? ok.slice(0, 3) : []);
+  saveJSON(STORE_CURVES, [...curveSel]);
+  if(results){ renderCurves(); renderRecap(); renderHum(); renderWind(); if(graphHour != null) pickHour(graphHour, null, false); }
+  if(a !== "none" && ev.currentTarget.id === "bestRes"){ showTab("graphs"); document.getElementById("secRecap").scrollIntoView({behavior: "smooth", block: "start"}); }
 }
 function saveObs(){
   const d = document.getElementById("obsDate").value, msg = document.getElementById("obsMsg");
@@ -3987,12 +4051,14 @@ const INFO = {
     (AROME, ARPEGE, ECMWF, ICON, GFS, UKMO) : iso 0 là où la température passe à 0 °C, limite pluie-neige là où la température humide
     passe à +1 °C. Précision d'environ 100 à 300 m. « Moyenne des modèles » montre la moyenne et, en zone claire, l'écart entre modèles.</p>`],
   obs: ["Mesures SnowMaster de la veille", `<p>Chaque matin, ouvrez SnowMaster › Météo sur le jour d'hier et recopiez les 4 moyennes « Ø » du tableau
-    « Détails quotidiens » (une par tranche : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus). Le Résumé vous le rappelle à partir de 6 h.</p>
+    « Détails quotidiens » (une par tranche : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus). Chaque moyenne regroupe plusieurs sondes
+    de terrain de la tranche : la prévision est comparée à l'altitude de calcul de la tranche (1530, 1710, 1880 et 2070 m). Le Résumé vous le rappelle à partir de 6 h.</p>
     <ul><li>À chaque « Calculer », l'application <b>garde sa prévision</b> de chaque jour à venir (température humide moyenne de 0 à 24 h, par tranche,
     pour les modèles utilisés et pour chaque modèle). Un jour garde la dernière prévision faite avant qu'il commence : la prévision de la veille.</li>
     <li>Le tableau montre, jour par jour : mesuré / prévu la veille et l'écart (vert à moins de 0,75 °C, orange à moins de 1,5 °C, rouge au-delà).</li>
     <li>Le bilan donne l'écart moyen par tranche et, après 3 jours, le <b>classement des modèles d'après vos mesures</b>, avec un bouton pour
-    utiliser les 6 plus justes (à partir de 7 jours).</li><li>« Exporter » crée un fichier pour tableur (mesures, prévisions, chaque modèle), à garder ou à m'envoyer.</li></ul>
+    utiliser les 6 plus justes (à partir de 7 jours).</li><li>Dès que les mesures d'hier sont notées, le Résumé et l'onglet Graphiques
+    proposent d'<b>afficher le modèle le plus juste d'hier</b> sur les courbes.</li><li>« Exporter » crée un fichier pour tableur (mesures, prévisions, chaque modèle), à garder ou à m'envoyer.</li></ul>
     <p>Tout est gardé dans ce téléphone (ou cet ordinateur) : notez les mesures toujours sur le même appareil, celui où vous faites « Calculer ».</p>`],
   load: ["Chargement des modèles", `<p>Chaque calcul demande environ 30 prévisions à Open-Meteo (6 ensembles, 17 modèles fins, 6 modèles
     en altitude, le soleil et les inversions), soit près de 8 Mo. Pour que ce soit fiable :</p><ul><li><b>4 demandes à la fois</b> au plus (Open-Meteo
@@ -4860,6 +4926,8 @@ document.getElementById("obsInputs").addEventListener("click", ev => { const b =
 document.getElementById("obsInputs").addEventListener("input", ev => { const inp = ev.target.closest("input"); if(!inp) return;   // « - » tapé : bouton allumé
   if(/^[-−–]/.test(inp.value)){ inp.value = inp.value.replace(/^[-−–]/, ""); inp.parentNode.querySelector(".obs-sign").setAttribute("aria-pressed", "true"); } });
 document.getElementById("obsExport").addEventListener("click", exportObs);
+document.getElementById("bestRes").addEventListener("click", bestClick);
+document.getElementById("bestGr").addEventListener("click", bestClick);
 document.getElementById("obsDate").addEventListener("change", () => { document.getElementById("obsMsg").textContent = ""; renderObs(); });
 document.getElementById("secObs").addEventListener("click", ev => {
   const del = ev.target.closest("[data-obsdel]");

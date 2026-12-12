@@ -4304,7 +4304,7 @@ function histTicks(){ const out = [];
 function renderHistStatus(){ const el = document.getElementById("histStatus"); if(!el) return;
   const tl = document.getElementById("histTrLoad"); if(tl && histMsg && histBusy) tl.textContent = histMsg;
   const sel = histSel(), err = sel.filter(p => histData.has(p.key) && histData.get(p.key).err), sec = sel.filter(p => histData.has(p.key) && histData.get(p.key).src === "secours");
-  el.innerHTML = histMsg ? esc(histMsg) : (err.length ? `<span class="ko">✗ ${err.map(p => `${p.lab} : ${esc(histData.get(p.key).err)}`).join(" · ")}</span> <button type="button" class="link" id="histRetry">Réessayer</button>` : "") +
+  el.innerHTML = histMsg ? esc(histMsg) : (err.length ? `<span class="ko">✗ ${[...new Set(err.map(p => histData.get(p.key).err))].map(m => `${err.filter(p => histData.get(p.key).err === m).map(p => p.lab).join(", ")} : ${esc(m)}`).join(" · ")}</span> <button type="button" class="link" id="histRetry">Réessayer</button>` : "") +
     (sec.length ? ` <span class="sec">⚠ ${sec.map(p => p.lab).join(", ")} : pas de réponse, dernière version gardée.</span>` : ""); }
 function renderHistPicker(){
   histSel(); const P = histPeriods(hist.mode), sel = hist.sel[hist.mode];

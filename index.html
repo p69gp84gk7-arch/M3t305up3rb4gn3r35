@@ -741,6 +741,11 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
       </details>
     </section>
 
+    <section id="secHumCorr" class="hidden">
+      <h2>Correction d'humidité en altitude <button type="button" class="info" data-info="humcorr" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <label class="can-sun"><input type="checkbox" id="humOn"> Corriger l'air trop sec prévu en altitude (calé sur les mesures SnowMaster)</label>
+      <div class="small muted" id="humCorrTxt"></div>
+    </section>
     <section id="secLocal">
       <h2>Correction locale : nuages et relief <button type="button" class="info" data-info="local" aria-label="Explication" aria-expanded="false">i</button></h2>
       <label class="can-sun"><input type="checkbox" id="localOn"> Corriger les températures selon la nébulosité et le relief de chaque point</label>
@@ -856,6 +861,9 @@ const DOMAINS = {
       {lat:42.7702, lon:0.5642, name:"bas de station"}, {lat:42.7686, lon:0.5776, name:"plateau"}, {lat:42.7630, lon:0.5405, name:"haut de station"}
     ],
     sun:[42.7676, 0.5640], canons:true, canonsMin:25,   // 25 enneigeurs minimum pour démarrer
+    // correction d'humidité en altitude, calée sur les courbes SnowMaster (22/11 → 07/12/2026) : au-dessus de 1530 m, l'écart à la
+    // saturation (100 − humidité) prévu est réduit de 9 % par 100 m (2070 m : 50 % prévus → 74 %) ; voir HUM_* plus bas
+    hum:{z0:1530, k:0.09, min:0.5},
     // tranches d'altitude des sondes SnowMaster (moyennes « Ø » du tableau « Détails quotidiens ») ; alt = altitude de comparaison
     obs:[{id:"<1600", lab:"< 1600 m", alt:1530}, {id:"1600-1800", lab:"1600–1800 m", alt:1710}, {id:"1800-2000", lab:"1800–2000 m", alt:1880}, {id:">=2000", lab:"≥ 2000 m", alt:2070}],
     // Meteociel situe Luchon-Superbagnères en 42.768 N, 0.577 E (page n° 40001) ; adresses vérifiées le 22/11/2026
@@ -1444,7 +1452,7 @@ function setupUpdate(){
 let newVersionNote = "";   // message ajouté à la ligne d'état après une mise à jour
 
 let statusMain = "";   // ligne d'état après un calcul (sans la mention de la correction locale)
-function showCalcStatus(){ if(statusMain) setStatus(statusMain + (localOn && sunData ? " · correction locale (nuages et relief)" : "") + "."); }
+function showCalcStatus(){ if(statusMain) setStatus(statusMain + (humOn ? " · humidité corrigée en altitude (SnowMaster)" : "") + (localOn && sunData ? " · correction locale (nuages et relief)" : "") + "."); }
 function setStatus(txt, err){ const s = document.getElementById("status"); s.textContent = txt; s.classList.toggle("err", !!err); }
 
 /* ---------- Sûreté de la prévision ---------- */
@@ -1718,7 +1726,7 @@ function renderAlts(){
     ` aria-label="${a.cls ? "tranche " + a.cls + " mètres" : a.alt + " mètres"}${a.name ? ", " + a.name : ""}"><b${a.cls ? ' class="cls"' : ""}>${a.cls || a.alt}</b><small>${a.cls ? a.alt + " m" : a.short || "m"}</small></button>`).join("");
 }
 function render(){
-  renderAlts(); renderModelPicker(); renderLinks(); renderLocalPts(); renderLoad(); renderObs();
+  renderAlts(); renderModelPicker(); renderLinks(); renderHumCorr(); renderLocalPts(); renderLoad(); renderObs();
   document.querySelectorAll(".altName").forEach(el => el.textContent = altLab(ALTS[selAlt]));
   document.querySelectorAll(".thrTw").forEach(el => el.textContent = temp(settings.tw).replace("+",""));
   document.querySelectorAll(".thrWind").forEach(el => el.textContent = num(settings.wind, 0) + " km/h");
@@ -2236,6 +2244,13 @@ function condAt(alt, T0, RH0, G, mode, ref = SIM_REF){
   }
   return {alt, T, rh, sat, tw: wetBulb(T, Math.max(rh, 0.5), P)};
 }
+// pour les canons : même quantité d'eau que l'air prévu au point de référence, puis humidité corrigée à l'altitude du canon
+function condAtCan(alt, T0, RH0, G){
+  const P0 = pressureAt(SIM_REF), P = pressureAt(alt), T = T0 + G * (alt - SIM_REF) / 100;
+  const e0 = RH0 / 100 * es(T0), r = 0.622 * e0 / (P0 - e0), e = r * P / (0.622 + r);
+  const rh = humCorr(Math.min(100, e / es(T) * 100), alt);
+  return {alt, T, rh, tw: wetBulb(T, Math.max(rh, 0.5), P)};
+}
 // quantité de vapeur d'eau (rapport de mélange, kg/kg) et retour à la pression de vapeur
 function mixRatio(T, RH, P){ const e = RH / 100 * es(T); return 0.622 * e / (P - e); }
 function vapFromMix(r, P){ return r * P / (0.622 + r); }
@@ -2575,6 +2590,19 @@ function sunDelta(k, s, W){
 const STORE_LOCAL = "neigeSB.correctionLocale";
 // désactivée par défaut : sur les mesures SnowMaster du 3 au 7/12, elle éloignait les prévisions de la réalité ; à valider sur des nuits froides
 let localOn = loadJSON(STORE_LOCAL) === true;
+/* Correction d'humidité en altitude (Superbagnères seulement, calée sur SnowMaster)
+   Comparaison des prévisions enregistrées (25/11, 27/11, 28/11 et 03/12, échéances 0 à 72 h, 6 modèles par défaut) aux courbes
+   horaires SnowMaster des 4 tranches : la température humide prévue est trop froide en altitude (−0,6 °C à 1600–1800 m, −1,1 °C
+   au-dessus de 2000 m), surtout quand l'air prévu est sec (moins de 60 % : −2,4 °C au-dessus de 2000 m ; plus de 85 % : −0,2 °C).
+   Les modèles prévoient un air trop sec en altitude. On réduit l'écart à la saturation : RH' = 100 − (100 − RH) × β,
+   β = 1 − 0,09 × (altitude − 1530) / 100 (au moins 0,5). En validation croisée (calée sur 3 prévisions, testée sur la 4e) :
+   fausses alertes 95 → 52 heures, heures de production manquées 31 → 57, score de Brier 0,064 → 0,057 (points des tranches) ;
+   pour les canons : fausses alertes 105 → 47, manquées 25 → 50, Brier 0,068 → 0,058. */
+const STORE_HUM = domKey("neigeSB.correctionHumidite");
+let humOn = !!DOM.hum && loadJSON(STORE_HUM) !== false;
+function humBeta(alt){ const H = DOM.hum; if(!humOn || !H) return 1; return Math.max(H.min, Math.min(1, 1 - H.k * (alt - H.z0) / 100)); }
+function humCorr(rh, alt){ const b = humBeta(alt); return rh == null || b === 1 ? rh : Math.min(100, 100 - (100 - rh) * b); }
+function humUncorr(rh, alt){ const b = humBeta(alt); return rh == null || b === 1 ? rh : Math.max(0.5, 100 - (100 - rh) / b); }
 const RAD_MAX = 1.5;           // °C : refroidissement en plus par ciel clair, vent nul, pente « moyenne »
 const LOCAL_MIN = -4, LOCAL_MAX = 3;
 function skyClear(r){   // 1 = ciel clair, 0 = couvert (nuages bas comptés en entier, moyens à 70 %, hauts à 30 %)
@@ -2612,13 +2640,15 @@ function applyLocal(){
   models.forEach(m => m.points.forEach((pt, ai) => { const ter = ALTS[ai].t;
     pt.members.forEach(mb => {
       if(!mb.t0){ mb.t0 = mb.t; mb.rh0 = mb.rh; mb.tw0 = mb.tw; }
-      if(!localOn || !sunData || !ter){ mb.t = mb.t0; mb.rh = mb.rh0; mb.tw = mb.tw0; return; }
+      const beta = humBeta(ALTS[ai].alt), loc = localOn && sunData && ter;
+      if(!loc && beta === 1){ mb.t = mb.t0; mb.rh = mb.rh0; mb.tw = mb.tw0; return; }
       const P = pressureAt(ALTS[ai].alt), t = [], rh = [], tw = [];
       pt.time.forEach((key, j) => { const T0 = mb.t0[j], RH0 = mb.rh0[j];
         if(T0 == null || RH0 == null){ t.push(T0); rh.push(RH0); tw.push(mb.tw0[j]); return; }
-        const d = localDeltaFrom(localParts(ter, key, "p" + ai), mb.w[j]);
-        if(Math.abs(d) < 0.05){ t.push(T0); rh.push(RH0); tw.push(mb.tw0[j]); return; }
-        const T = T0 + d, RH = Math.min(100, RH0 * es(T0) / es(T));   // même quantité d'eau dans l'air
+        let T = T0, RH = beta === 1 ? RH0 : 100 - (100 - RH0) * beta;   // humidité corrigée en altitude
+        const d = loc ? localDeltaFrom(localParts(ter, key, "p" + ai), mb.w[j]) : 0;
+        if(Math.abs(d) >= 0.05){ T = T0 + d; RH = Math.min(100, RH * es(T0) / es(T)); }   // même quantité d'eau dans l'air
+        if(T === T0 && RH === RH0){ t.push(T0); rh.push(RH0); tw.push(mb.tw0[j]); return; }
         t.push(T); rh.push(RH); tw.push(wetBulb(T, Math.max(RH, 0.5), P)); });
       mb.t = t; mb.rh = rh; mb.tw = tw; }); }));
 }
@@ -2659,6 +2689,17 @@ function renderLoad(){
   sum.textContent = `${c("réseau")} téléchargés · ${c("mémoire")} mémoire · ${c("secours")} secours · ${c("échec")} échecs`;
   tbl.innerHTML = `<table class="load-t"><thead><tr><th>Modèle</th><th>Chargement et portée</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+function renderHumCorr(){
+  const sec = document.getElementById("secHumCorr"); sec.classList.toggle("hidden", !DOM.hum);
+  if(!DOM.hum) return;
+  document.getElementById("humOn").checked = humOn;
+  const H = DOM.hum, beta = alt => Math.max(H.min, Math.min(1, 1 - H.k * (alt - H.z0) / 100)), ex = (rh, b) => Math.round(100 - (100 - rh) * b);
+  document.getElementById("humCorrTxt").innerHTML = `Les modèles prévoient un air trop sec en altitude : la température humide prévue y était trop froide ` +
+    `(jusqu'à −2,4\u00a0°C au-dessus de 2000\u00a0m par air sec), d'où des démarrages annoncés à tort. Humidité prévue → humidité utilisée :<br>` +
+    ALTS.map(a => { const b = beta(a.alt);
+      return `<b>${altLab(a)}</b> : ${b >= 1 ? "pas de correction" : `50\u00a0% → ${ex(50, b)}\u00a0%, 70\u00a0% → ${ex(70, b)}\u00a0%, 90\u00a0% → ${ex(90, b)}\u00a0%`}`; }).join("<br>") +
+    (humOn ? "" : "<br><b>Correction désactivée : humidité des modèles telle quelle.</b>");
+}
 function renderLocalPts(){
   document.getElementById("localOn").checked = localOn;
   const lab = t => t[3] <= -25 ? "creux" : t[3] >= 25 ? "bosse ou replat dominant" : "versant";
@@ -2685,8 +2726,9 @@ function canonsState(i, f, wp){
   const s = sunActive(i), thr = settings.wind, key = axis[i], wpr = wp || windProfile(i), wk = f.wScale || 1;
   // correction locale : la prévision de référence l'inclut déjà pour son propre relief ; chaque canon reçoit l'écart entre son relief et celui-ci
   const loc = localOn && sunData && key && ALTS[REF_IDX].t, refD = loc ? localDeltaFrom(localParts(ALTS[REF_IDX].t, key, "p" + REF_IDX), f.W) : 0;
+  const RHraw = humUncorr(f.RH, SIM_REF);   // humidité prévue sans la correction d'altitude du point de référence
   return CANONS.map((c, k) => {
-    const b = condAt(c[3], f.T, f.RH, f.G, CAN_MODE);
+    const b = condAtCan(c[3], f.T, RHraw, f.G);
     let dT = s ? sunDelta(k, s, f.W) : 0;
     if(loc){ const pk = localParts(CAN_SUN[k], key, "c" + k); dT += pk.rad / (1 + ((f.W || 0) / 8) ** 2) - refD; }
     let T = b.T, rh = b.rh, tw = b.tw;
@@ -2743,11 +2785,10 @@ function fcAt(i){
   return {T:R.T[i], RH:R.RH[i], W:R.W[i], G: gs.length ? mean(gs) : autoGradient(R.T[i], R.RH[i], pressureAt(SIM_REF)), Gsrc: gs.length ? "prévu" : "automatique"};
 }
 const can = {hour:null, sel:null};   // heure choisie (le jour est celui du calendrier : calSel), canon sélectionné sur le plan
-const CAN_MODE = "eau";   // humidité aux autres altitudes : même quantité d'eau dans l'air
 let canDayCache = null;
 function canDaySummary(){
   // pour chaque jour : heures où le démarrage est possible (≥ 25 canons prêts et vent sous le seuil)
-  const key = fetchedAt + "|" + settings.wind + "|" + [...selModels].join(",") + "|" + canSunOn + "|" + !!sunData + "|vent-canon|" + localOn;
+  const key = fetchedAt + "|" + settings.wind + "|" + [...selModels].join(",") + "|" + canSunOn + "|" + !!sunData + "|vent-canon|" + localOn + "|" + humOn;
   if(canDayCache && canDayCache.key === key) return canDayCache.days;
   canProbCache.clear();
   const out = days.slice(0, CAL_DAYS).map(d => {
@@ -3027,7 +3068,7 @@ let curveSel = new Set(loadJSON(STORE_CURVES) || []);
 const CURVE_COLS = ["#f48fb1", "#c5e1a5", "#b39ddb", "#fff176", "#e57373", "#bcaaa4", "#ce93d8", "#a5d6a7", "#ffab91", "#9fa8da", "#ef9a9a", "#e6ee9c", "#b0bec5", "#f8bbd0", "#d1c4e9", "#dce775"];
 const seriesCache = new Map();
 function modelSeries(m, ai){   // moyenne des scénarios du modèle, alignée sur les heures de l'axe
-  const ck = m.kind + m.id + "|" + ai + "|" + fetchedAt + "|" + localOn;
+  const ck = m.kind + m.id + "|" + ai + "|" + fetchedAt + "|" + localOn + "|" + humOn;
   if(seriesCache.has(ck)) return seriesCache.get(ck);
   const H = axis.length, o = {T: new Array(H).fill(null), Tw: new Array(H).fill(null), RH: new Array(H).fill(null), W: new Array(H).fill(null)}, p = m.points[ai];
   p.time.forEach((t, j) => { const h = axisIdx.get(t); if(h === undefined) return;
@@ -3794,6 +3835,18 @@ const INFO = {
     creux ou bosse sur 500 m, ciel visible). Les canons reçoivent aussi la correction de leur propre relief.</p>
     <p>Ces coefficients sont des <b>estimations</b> : comparez avec vos thermomètres et dites-le si la correction est trop forte ou trop faible.
     Décochez la case pour revenir aux prévisions brutes des modèles.</p>`],
+  humcorr: ["Correction d'humidité en altitude", `<p>Nous avons comparé les prévisions enregistrées les 25/11, 27/11, 28/11 et 03/12 (jusqu'à 72 h,
+    6 modèles par défaut) aux courbes horaires SnowMaster des 4 tranches, du 22/11 au 07/12/2026.</p><ul>
+    <li>En bas (moins de 1600 m), la température humide prévue est juste (+0,2 °C en moyenne).</li>
+    <li>Plus haut, elle est <b>trop froide</b> : −0,6 °C à 1600–1800 m, −0,9 °C à 1800–2000 m, −1,1 °C au-dessus de 2000 m.</li>
+    <li>L'écart vient surtout de l'<b>humidité</b> : quand l'air prévu est sec (moins de 60 %), −2,4 °C au-dessus de 2000 m ;
+    quand il est humide (plus de 85 %), presque rien. Les modèles prévoient un air trop sec sur les pentes en altitude.</li></ul>
+    <p>Correction : au-dessus de 1530 m, l'écart à la saturation (100 % moins l'humidité) est réduit de 9 % par 100 m, pour chaque scénario,
+    à chaque point d'altitude et à <b>l'altitude exacte de chaque canon</b> (GPS et altitude de chacun des 203 canons).</p>
+    <p>Vérification en mettant une prévision de côté à tour de rôle (calée sur les 3 autres) : heures annoncées à tort
+    95 → 52, heures de production manquées 31 → 57. La correction rend les prévisions plus prudentes en altitude :
+    moins de fausses alertes, un peu plus d'heures non annoncées. Le calage sera refait avec les moyennes que vous notez chaque matin
+    (Réglages › Mesures SnowMaster de la veille). Décochez la case pour revenir à l'humidité brute des modèles.</p>`],
   inv: ["Inversions : vallée ↔ station", `<p>Les prévisions habituelles des ${ALTS.length} altitudes sont corrigées par Open-Meteo avec un gradient standard
     (environ −0,65 °C par 100 m) : elles ne peuvent pas montrer d'inversion. Ici, on prend le modèle le plus fin (AROME HD, mailles de 1,3 km ;
     sinon AROME 2,5 km) <b>sans correction</b>, à 5 points du fond de la ${SIM_ALTS[SIM_ALTS.length - 1].name.replace(/\s*\(.*/, "")} (${SIM_ALTS[SIM_ALTS.length - 1].name.replace(/.*\((.*)\)/, "$1")}) jusqu'au haut de la station. Les altitudes sont celles du
@@ -4049,6 +4102,9 @@ document.getElementById("curveChips").addEventListener("click", ev => {
   if(!k) curveSel.clear(); else curveSel.has(k) ? curveSel.delete(k) : curveSel.add(k);
   saveJSON(STORE_CURVES, [...curveSel]);
   if(results){ renderCurves(); renderRecap(); renderHum(); renderWind(); if(graphHour != null) pickHour(graphHour, null, false); } });
+document.getElementById("humOn").addEventListener("change", e => {
+  humOn = e.target.checked; saveJSON(STORE_HUM, humOn); canDayCache = null; seriesCache.clear();
+  if(models.length){ applyLocal(); analyse(); render(); showCalcStatus(); } else renderHumCorr(); });
 document.getElementById("localOn").addEventListener("change", e => {
   localOn = e.target.checked; saveJSON(STORE_LOCAL, localOn); canDayCache = null;
   if(models.length){ applyLocal(); analyse(); render(); showCalcStatus(); } else renderLocalPts(); });

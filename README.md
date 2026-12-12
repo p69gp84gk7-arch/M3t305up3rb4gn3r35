@@ -303,6 +303,44 @@ la veille n'est pas notée, un rappel s'affiche sous le bouton Calculer (bouton 
 - Tout est gardé dans l'appareil utilisé (pas de serveur) : noter les mesures sur l'appareil où l'on fait « Calculer ».
   Les comparaisons commencent dès le premier jour noté qui a été prévu la veille.
 
+## Correction d'humidité en altitude (Superbagnères)
+
+Comparaison des prévisions enregistrées les 25/11, 27/11, 28/11 et 03/12 (échéances 0 à 72 h, 6 modèles par défaut) avec les courbes horaires SnowMaster des 4 tranches, du 22/11 au 07/12/2026. On mesure l'écart prévu − mesuré de la température humide.
+
+| Tranche | Écart moyen | Air prévu sec (< 60 %) | Air prévu humide (≥ 85 %) |
+|---|---|---|---|
+| < 1600 m | +0,2 °C | +0,4 °C | −0,1 °C |
+| 1600–1800 m | −0,6 °C | −1,0 °C | −0,3 °C |
+| 1800–2000 m | −0,9 °C | −1,3 °C | −0,5 °C |
+| ≥ 2000 m | −1,1 °C | −2,4 °C | −0,2 °C |
+
+**Constat.** En altitude, la température humide prévue est trop froide, surtout quand l'air prévu est sec. Les modèles prévoient donc un air trop sec sur les pentes en altitude. Cela donnait des démarrages annoncés à tort.
+
+**Pourquoi le calcul ne suffisait pas.** Open-Meteo corrige la température pour l'altitude de chaque point, mais garde la même humidité. Les canons, eux, étaient calculés depuis le point de référence avec la même quantité d'eau. Les deux méthodes restaient trop sèches en haut.
+
+**Correction.** Au-dessus de 1530 m, l'écart à la saturation (100 % − humidité) est réduit de 9 % par 100 m, sans descendre sous la moitié de l'écart :
+
+> RH corrigée = 100 − (100 − RH) × (1 − 0,09 × (altitude − 1530) / 100)
+
+Exemple à 2070 m : 50 % prévus → 74 %.
+
+Elle s'applique :
+- à chaque scénario de chaque modèle, aux 4 points d'altitude ;
+- à l'altitude exacte de chacun des 203 canons, pour le plan et le démarrage.
+
+**Vérification.** On a calé la correction sur 3 prévisions et on l'a testée sur la 4e, à tour de rôle.
+
+| Calcul | Heures annoncées à tort | Heures manquées | Score de Brier |
+|---|---|---|---|
+| Points des tranches | 95 → 52 | 31 → 57 | 0,064 → 0,057 |
+| Canons | 105 → 47 | 25 → 50 | 0,068 → 0,058 |
+
+Les prévisions deviennent plus prudentes en altitude : moins de fausses alertes, un peu plus d'heures non annoncées. Le score de Brier mesure la justesse des pourcentages (plus il est bas, mieux c'est).
+
+**Réglage.** Une case dans Réglages › Correction d'humidité en altitude permet de revenir à l'humidité brute. La correction est active par défaut à Superbagnères. Elle est absente au Mourtis et à Bourg-d'Oueil, faute de mesures pour la caler.
+
+**Calage à refaire.** Seules 16 journées étaient disponibles. Le calage sera refait avec les moyennes notées chaque matin.
+
 ## Correction locale : nébulosité et relief
 
 Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. La **correction locale** (onglet Réglages,

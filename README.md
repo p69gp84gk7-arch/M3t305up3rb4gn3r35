@@ -115,17 +115,17 @@ les inversions), près de 8 Mo. Pour éviter que des modèles manquent ou dispar
 
 ## Ce que montre la page
 
-La page est rangée en **6 onglets**, avec une barre en bas de l'écran. Le bouton **Calculer** et le choix de
+La page est rangée en **7 onglets**, avec une barre en bas de l'écran. Le bouton **Calculer** et le choix de
 l'altitude restent en haut. L'onglet ouvert est gardé dans le téléphone.
 
 | Onglet | Contenu |
 |---|---|
 | **Résumé** | Jour par jour, Démarrages possibles |
-| **Calendrier** | Calendrier à 15 jours façon Apple, temps de fonctionnement estimé (une barre par altitude), canons : démarrage de l'installation jour par jour |
+| **Calendrier** | Calendrier à 15 jours façon Apple, sur toute la largeur |
+| **Carte** | Carte des canons avec le relief (ombrage, courbes de niveau), démarrage de l'installation jour par jour ; en dessous, temps de fonctionnement estimé (une barre par altitude) |
 | **Graphiques** | Heure par heure, Humidité, Diagramme des scénarios, Iso 0 °C, Vent et précipitations |
 | **Tableaux** | Toutes les altitudes, Par modèle, Modèles indisponibles (avec choix des modèles affichés) |
-| **Simulateur** | Simulateur de température humide, profil de la montagne (650 à 2100 m) |
-| **Réglages** | Réglages des seuils, Modèles utilisés, Comment c'est calculé |
+| **Réglages** | Réglages des seuils, Modèles utilisés, Simulateur de température humide (profil de la montagne, 650 à 2100 m), Affichage, Comment c'est calculé |
 
 
 - **Altitude** : gros boutons pour choisir 1450, 1800, 1900, 2000, 2100 ou 2200 m.
@@ -222,7 +222,7 @@ Le lissage (moyenne mobile) se règle sur 7, 15 ou 30 jours.
 
 ## Simulateur de température humide
 
-Onglet **Simulateur** (fonctionne sans calcul ni connexion) :
+Onglet **Réglages**, bloc **Simulateur de température humide** (fonctionne sans calcul ni connexion) :
 
 - **Altitude de référence** au choix : **650 m** (vallée de Luchon), **1450 m** (bas de station), **1800 m** (plateau,
   par défaut) ou **2100 m** (haut de station). C'est l'altitude où vous lisez l'air et l'hygrométrie (par exemple un
@@ -489,7 +489,7 @@ Onglet **Graphiques**, sous l'iso 0 : un graphique combiné heure par heure à l
 
 ## Calendrier à 15 jours
 
-Onglet **Calendrier** :
+Onglet **Calendrier** (le calendrier y prend toute la largeur) ; le temps de fonctionnement est dans l'onglet **Carte**, sous la carte des canons :
 
 - **Temps de fonctionnement estimé** : une barre par altitude (2200 m en haut, 1450 m en bas) dont la longueur
   est le nombre d'heures des 15 prochains jours où l'on peut allumer l'installation, c'est-à-dire où au moins
@@ -503,7 +503,7 @@ Onglet **Calendrier** :
 
 ### Canons : démarrage de l'installation
 
-Dans le **Calendrier**, sous le temps de fonctionnement, le bloc **Canons** applique la règle de démarrage : **au moins 25 canons à −3 °C de température
+Onglet **Carte**, bloc **Carte des canons** (le temps de fonctionnement estimé est en dessous). Il applique la règle de démarrage : **au moins 25 canons à −3 °C de température
 humide ou moins** (et un vent sous le seuil de l'onglet Réglages).
 
 - **203 canons numérotés** (fichier `canons.kmz` fourni le 27/11/2026 : numéros et positions GPS). Le fichier ne contenant
@@ -531,6 +531,10 @@ humide ou moins** (et un vent sous le seuil de l'onglet Réglages).
     Une pente face au soleil se réchauffe, une pente à l'ombre se refroidit par rapport aux prévisions (qui valent pour un
     terrain moyen). Ce coefficient est une **estimation** : à ajuster avec des relevés de température sur les pistes.
   - Toucher un canon donne son exposition, sa pente, ses heures de soleil direct du jour (relief seul) et l'effet à l'heure choisie.
+- **Relief sur le plan** (case « Relief sur le plan », cochée par défaut et mémorisée) : ombrage éclairé du nord-ouest, teinté
+  selon l'altitude, et courbes de niveau tous les 50 m, marquées et chiffrées tous les 200 m. Grille du relief Copernicus GLO-90
+  (90 m) interpolée tous les 45 m sur la zone des canons plus 350 m de marge (98 × 63 points, 974 à 2378 m), rangée dans la page
+  (`RELIEF_SB` dans `index.html`, 16 Ko) : aucune demande réseau. Altitude des canons d'après cette grille : 6,5 m d'écart moyen.
 - **5 scénarios au lieu d'un seul.** Un scénario moyen donnait du tout ou rien (presque tous les canons prêts, ou aucun).
   Le calcul prend maintenant 5 scénarios des modèles choisis à l'altitude de référence, du plus doux au plus froid (rangs
   10, 30, 50, 70 et 90 % de la température humide ; chaque modèle compte autant, quel que soit son nombre de scénarios).

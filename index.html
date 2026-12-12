@@ -17,7 +17,7 @@
 <style>
 :root{
   --bg:#0b121a; --card:#141e29; --card2:#1b2734; --line:#2a3846;
-  --ink:#e8eef5; --ink2:#b3c1d0; --muted:#8597ab;
+  --ink:#e8eef5; --ink2:#bccad8; --muted:#95a6b9;
   --accent:#6da7ec; --accent-ink:#0b1520;
   --good:#3fc43f; --warn:#fab219; --bad:#ec835a; --excellent:#b7d3f6;
   --s0:#26313d; --s1:#184f95; --s2:#256abf; --s3:#3987e5; --s4:#6da7ec; --s5:#b7d3f6;
@@ -25,7 +25,7 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
 h1{font-size:1.5rem;margin:8px 0 0;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
@@ -109,7 +109,7 @@ td.sel-alt{outline:2px solid var(--ink);outline-offset:-2px}
 footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:20px}
 footer a{color:var(--ink2)}
 /* Jour par jour : petit schéma 3 altitudes */
-.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
 .day{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px}
 .day-h{font-weight:700;margin-bottom:4px}
 .day-h small{font-weight:400;color:var(--muted)}
@@ -200,7 +200,8 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .s-days .h{font-size:.95rem;line-height:1.25}
 .s-days .h small{display:block;color:var(--muted);font-size:.78rem}
 /* Liens vers les autres sites météo */
-.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.links a{overflow-wrap:anywhere;min-width:0}
 .links a{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 12px;border-radius:12px;
   border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;line-height:1.2;position:relative}
 .links a::after{content:"↗";position:absolute;top:8px;right:10px;color:var(--muted);font-size:.85rem}
@@ -397,13 +398,59 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 #canHours svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
 .can-list details{margin-top:4px}.can-list summary{min-height:32px;color:var(--accent);font-weight:600}
 .hidden{display:none!important}
+/* Affichage : taille du texte, contraste, présentation compacte, blocs repliés ou masqués */
+html.hc{--ink2:#d6e0ea;--muted:#b4c3d2;--line:#3d526a}
+html.hc .small,html.hc .muted{font-weight:500}
+html.dense section,html.dense .card{padding:10px 12px;margin:8px 0}
+html.dense h2{margin-bottom:6px}
+html.tx .tabbar button{font-size:11.5px}
+@media (max-width:440px){html.tx .tabbar button{font-size:9.9px}}
+@media (max-width:360px){html.tx .tabbar button{font-size:8.6px}}
+@media (min-width:1100px){html.tx .tabbar button{font-size:15px}}
+@media (max-width:400px){html.tx .day-l .nw{white-space:normal}html.tx .day-l li{grid-template-columns:52px 46px minmax(0,1fr)}html.tx .set-row{flex-wrap:wrap}}
+/* grand texte sur petit écran : la barre du haut garde une taille fixe pour que tout tienne sur une ligne */
+@media (max-width:440px){html.tx .top .mode-btn{font-size:13px;padding:6px 9px}html.tx .top h1{font-size:20px}
+  html.tx .dom-ctl button{font-size:13px;letter-spacing:-.01em}html.tx .status-row{flex-wrap:wrap}html.tx #status{flex-basis:100%}}
+@media (max-width:360px){html.tx .top .mode-btn{font-size:12px;padding:6px 7px}html.tx .top h1{font-size:18px}html.tx .dom-ctl button{font-size:11.5px}}
+.mod-off{display:none!important}
+section.folded > :not(h2):not(.fold-keep){display:none!important}
+section.folded{padding-bottom:4px}
+section.folded > h2{margin-bottom:6px}
+.fold{float:right;width:36px;height:30px;margin:-4px -6px 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--ink2);font-size:.95rem;line-height:1;padding:0}
+.fold[aria-expanded="false"]{transform:rotate(-90deg)}
+.top-btns{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.top h1{min-width:0}
+.top h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:440px){.top{gap:6px}.top .mode-btn{padding:6px 10px}#btnSize{min-width:0}.top h1{font-size:1.3rem;gap:8px}.top h1 .logo{width:36px;height:36px;flex:0 0 auto}}
+@media (max-width:360px){.top .mode-btn{padding:6px 8px;font-size:.8rem}.top h1{font-size:1.15rem}}
+#btnSize{padding:6px 12px;min-width:48px}
+.view-seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.view-seg button{min-height:44px;min-width:64px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2)}
+.view-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.view-opt{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink2)}
+.view-opt input{width:22px;height:22px}
+.mod-list{list-style:none;margin:6px 0 0;padding:0}
+.mod-list li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.mod-list li:first-child{border-top:0}
+.mod-list label{flex:1;display:flex;align-items:center;gap:10px;min-height:40px;min-width:0}
+.mod-list label span{overflow:hidden;text-overflow:ellipsis}
+.mod-list input{width:22px;height:22px;flex:0 0 auto}
+.mod-list li.off label span{color:var(--muted);text-decoration:line-through}
+.mod-list button{width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:1.05rem;padding:0}
+.mod-list button:disabled{opacity:.3}
+.view-h{font-weight:700;margin:14px 0 2px}
+#viewTabs button[aria-pressed="true"]{background:var(--card2);color:var(--ink);border:2px solid var(--accent);font-weight:700}
+#viewTabs button[aria-pressed="false"]{color:var(--muted);text-decoration:line-through}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
     <h1><svg id="logo" class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><defs><linearGradient id="nsbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6cb8"/><stop offset="1" stop-color="#0f2236"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#nsbg)"/><g fill="#eef5fd"><circle cx="22" cy="30" r="8"/><circle cx="32.5" cy="23.5" r="11"/><circle cx="43" cy="29.5" r="8.5"/><rect x="14" y="27" width="37.5" height="11" rx="5.5"/></g><path d="M32 45.5L32.0 33.0M32.0 37.8L35.3 34.5M32.0 37.8L28.7 34.5M32 45.5L21.2 39.2M25.3 41.6L24.1 37.2M25.3 41.6L20.8 42.8M32 45.5L21.2 51.8M25.3 49.4L20.8 48.2M25.3 49.4L24.1 53.8M32 45.5L32.0 58.0M32.0 53.2L28.7 56.5M32.0 53.2L35.3 56.5M32 45.5L42.8 51.8M38.7 49.4L39.9 53.8M38.7 49.4L43.2 48.2M32 45.5L42.8 39.2M38.7 41.6L43.2 42.8M38.7 41.6L39.9 37.2" fill="none" stroke="#0f2236" stroke-width="6" stroke-linecap="round"/><path d="M32 45.5L32.0 33.0M32.0 37.8L35.3 34.5M32.0 37.8L28.7 34.5M32 45.5L21.2 39.2M25.3 41.6L24.1 37.2M25.3 41.6L20.8 42.8M32 45.5L21.2 51.8M25.3 49.4L20.8 48.2M25.3 49.4L24.1 53.8M32 45.5L32.0 58.0M32.0 53.2L28.7 56.5M32.0 53.2L35.3 56.5M32 45.5L42.8 51.8M38.7 49.4L39.9 53.8M38.7 49.4L43.2 48.2M32 45.5L42.8 39.2M38.7 41.6L43.2 42.8M38.7 41.6L39.9 37.2" fill="none" stroke="#a9d4ff" stroke-width="2.6" stroke-linecap="round"/></svg><span>Neige SB</span></h1>
-    <button type="button" id="btnMode" class="mode-btn" aria-pressed="false">Mode simple</button>
+    <div class="top-btns">
+      <button type="button" id="btnSize" class="mode-btn" aria-label="Taille du texte" title="Taille du texte : normal, grand, très grand">Aa</button>
+      <button type="button" id="btnMode" class="mode-btn" aria-pressed="false">Mode simple</button>
+    </div>
   </div>
   <div class="dom-ctl" id="domCtl" role="group" aria-label="Domaine skiable"></div>
   <p class="sub" id="subTitle">Quand démarrer la production de neige à Superbagnères</p>
@@ -759,6 +806,26 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
         <div class="chips" id="chipsDet"></div>
         <details id="skillBox" class="skill-box"></details>
       </details>
+    </section>
+
+    <section id="secView" data-fixed="1">
+      <h2>Affichage <button type="button" class="info" data-info="affichage" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div class="small muted">Taille du texte (aussi avec le bouton « Aa » en haut) :</div>
+      <div class="view-seg" id="viewSize" role="group" aria-label="Taille du texte">
+        <button type="button" data-vs="1" aria-pressed="true">Normal</button>
+        <button type="button" data-vs="1.125" aria-pressed="false" style="font-size:1.1em">Grand</button>
+        <button type="button" data-vs="1.25" aria-pressed="false" style="font-size:1.2em">Très grand</button>
+      </div>
+      <label class="view-opt"><input type="checkbox" id="viewHc"> Contraste renforcé (textes gris plus clairs, traits plus visibles)</label>
+      <label class="view-opt"><input type="checkbox" id="viewDense"> Présentation compacte (moins d'espace entre les blocs)</label>
+      <div class="view-h">Onglets affichés</div>
+      <div class="small muted">Décochez les onglets dont vous ne vous servez pas : la barre du bas garde de plus grands boutons.</div>
+      <div class="view-seg" id="viewTabs"></div>
+      <div class="view-h">Blocs de chaque onglet</div>
+      <div class="small muted">Cochez les blocs à afficher et rangez-les avec ↑ ↓. Le bouton ▾ à droite du titre d'un bloc le replie ou le déplie.</div>
+      <div class="view-seg" id="viewModTab"></div>
+      <ul class="mod-list" id="viewMods"></ul>
+      <button type="button" class="link" id="viewReset" style="margin-top:8px">Revenir à l'affichage d'origine</button>
     </section>
 
     <section class="how">
@@ -3782,6 +3849,13 @@ const INFO = {
     Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
     d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
     calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
+  affichage: ["Affichage", `<ul><li><b>Taille du texte</b> : normal, grand (+12 %) ou très grand (+25 %). Le bouton « Aa » en haut de la page
+    passe de l'un à l'autre.</li><li><b>Contraste renforcé</b> : textes secondaires plus clairs et traits plus visibles, utile en plein soleil.</li>
+    <li><b>Présentation compacte</b> : moins d'espace entre les blocs, pour en voir plus sur l'écran.</li>
+    <li><b>Onglets affichés</b> : masquez ceux dont vous ne vous servez pas (Réglages reste toujours là).</li>
+    <li><b>Blocs</b> : pour chaque onglet, choisissez les blocs à afficher et leur ordre. Le bouton ▾ à droite du titre d'un bloc le replie
+    (seul le titre reste) ; touchez-le à nouveau pour le déplier.</li></ul><p>Ces choix sont gardés dans le téléphone, pour les 3 domaines.
+    « Revenir à l'affichage d'origine » remet tout comme au départ.</p>`],
   local: ["Correction locale : nuages et relief", `<p>Les modèles donnent la température d'une maille de 1 à 25 km, au relief lissé. Sur le terrain,
     deux effets changent la température près de la neige :</p><ul><li><b>La nuit</b> (et au lever ou au coucher du soleil), par <b>ciel clair</b> et
     <b>vent faible</b>, la neige perd sa chaleur vers le ciel et l'air près du sol se refroidit plus que dans la maille ; l'air froid descend et
@@ -3987,6 +4061,107 @@ function setupHomeIcon(){
     }catch(e){ /* sans canvas : l'icône par défaut du téléphone sera utilisée */ }
   }
 }
+
+/* ---------- Affichage : lisibilité et blocs personnalisables ---------- */
+// Réglages communs aux 3 domaines, gardés dans le téléphone : taille du texte, contraste, présentation compacte, onglets affichés,
+// et pour chaque onglet : blocs masqués, ordre des blocs, blocs repliés.
+const STORE_VIEW = "neigeSB.affichage";
+const VIEW_SIZES = [1, 1.125, 1.25];
+const view = Object.assign({size: 1, hc: false, dense: false, tabsOff: [], hide: {}, order: {}, fold: {}}, loadJSON(STORE_VIEW) || {});
+let viewTab = "resume";
+const TAB_NAMES = {};   // nom de chaque onglet (texte de son bouton)
+document.querySelectorAll(".tabbar button[data-tab]").forEach(b => { TAB_NAMES[b.dataset.tab] = b.textContent.trim(); });
+function viewSave(){ saveJSON(STORE_VIEW, view); }
+// blocs d'un onglet : sections de premier niveau (dans l'onglet ou dans sa partie « résultats »), avec une clé stable
+const MOD_NAMES = {"tab-simu-0": "Température humide (résultat)", "tab-resume-0": "Autres sites météo"};
+function modBlocks(tab){
+  const root = document.getElementById("tab-" + tab); if(!root) return [];
+  return [...root.querySelectorAll("section")].filter(sec => sec.parentElement === root || (sec.parentElement.classList.contains("res") && sec.parentElement.parentElement === root));
+}
+function modInit(){
+  Object.keys(TAB_NAMES).forEach(tab => modBlocks(tab).forEach((sec, i) => {
+    if(!sec.dataset.mod) sec.dataset.mod = sec.id || `tab-${tab}-${i}`;
+    sec.dataset.modTab = tab;
+    const h = sec.querySelector(":scope > h2");
+    if(!sec.dataset.modName){
+      let n = MOD_NAMES[sec.dataset.mod];
+      if(!n && h){ const c = h.cloneNode(true); c.querySelectorAll("button").forEach(b => b.remove()); n = c.textContent.replace(/\s+/g, " ").split(/ [—:] /)[0].trim(); }
+      if(!n){ const su = sec.querySelector("summary"); if(su){ const c = su.cloneNode(true); c.querySelectorAll("button,span").forEach(b => b.remove()); n = c.textContent.trim(); } }
+      sec.dataset.modName = n || sec.getAttribute("aria-label") || "Bloc " + (i + 1);
+    }
+    // bouton pour replier le bloc (blocs avec un titre)
+    if(h && !h.querySelector(".fold")){ const b = document.createElement("button"); b.type = "button"; b.className = "fold"; b.textContent = "▾";
+      b.setAttribute("aria-label", "Replier ou déplier : " + sec.dataset.modName); h.appendChild(b); }
+  }));
+}
+function viewApply(){
+  const R = document.documentElement;
+  R.style.fontSize = view.size === 1 ? "" : (view.size * 100) + "%";
+  R.classList.toggle("tx", view.size !== 1); R.classList.toggle("hc", !!view.hc); R.classList.toggle("dense", !!view.dense);
+  // onglets
+  const off = new Set((view.tabsOff || []).filter(t => t !== "reglages"));
+  const btns = [...document.querySelectorAll(".tabbar button[data-tab]")];
+  btns.forEach(b => b.classList.toggle("hidden", off.has(b.dataset.tab)));
+  document.querySelector(".tabbar").style.gridTemplateColumns = `repeat(${btns.filter(b => !off.has(b.dataset.tab)).length}, minmax(0, 1fr))`;
+  if(typeof curTab !== "undefined" && off.has(curTab)){ const first = btns.find(b => !off.has(b.dataset.tab)); if(first) showTab(first.dataset.tab); }
+  // blocs : ordre (entre blocs du même parent), masqués, repliés
+  Object.keys(TAB_NAMES).forEach(tab => {
+    const blocks = modBlocks(tab), ord = view.order[tab] || [], rank = k => { const i = ord.indexOf(k); return i < 0 ? 1000 + blocks.findIndex(b => b.dataset.mod === k) : i; };
+    [...new Set(blocks.map(b => b.parentElement))].forEach(par => {
+      const sib = blocks.filter(b => b.parentElement === par); if(sib.length < 2) return;
+      const marks = sib.map(b => { const m = document.createComment("bloc"); par.insertBefore(m, b); return m; });
+      sib.slice().sort((a, b) => rank(a.dataset.mod) - rank(b.dataset.mod)).forEach((b, k) => { marks[k].after(b); });
+      marks.forEach(m => m.remove());
+    });
+    const hide = new Set(view.hide[tab] || []), fold = new Set(view.fold[tab] || []);
+    blocks.forEach(b => { const k = b.dataset.mod; b.classList.toggle("mod-off", hide.has(k) && !b.dataset.fixed);
+      b.classList.toggle("folded", fold.has(k)); const f = b.querySelector(":scope > h2 .fold"); if(f) f.setAttribute("aria-expanded", !fold.has(k)); });
+  });
+}
+function renderView(){
+  document.querySelectorAll("#viewSize button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.vs === view.size));
+  document.getElementById("viewHc").checked = !!view.hc; document.getElementById("viewDense").checked = !!view.dense;
+  const off = new Set(view.tabsOff || []);
+  document.getElementById("viewTabs").innerHTML = Object.keys(TAB_NAMES).filter(t => t !== "reglages").map(t =>
+    `<button type="button" data-vt="${t}" aria-pressed="${!off.has(t)}">${off.has(t) ? "" : "✓ "}${esc(TAB_NAMES[t])}</button>`).join("");
+  if(!TAB_NAMES[viewTab]) viewTab = "resume";
+  document.getElementById("viewModTab").innerHTML = Object.keys(TAB_NAMES).map(t => `<button type="button" data-vmt="${t}" aria-pressed="${t === viewTab}">${esc(TAB_NAMES[t])}</button>`).join("");
+  // blocs de l'onglet choisi, dans l'ordre affiché
+  const blocks = modBlocks(viewTab).filter(b => !b.dataset.fixed), hide = new Set(view.hide[viewTab] || []);
+  document.getElementById("viewMods").innerHTML = blocks.map((b, i) => { const k = b.dataset.mod, on = !hide.has(k), same = x => x && x.parentElement === b.parentElement;
+    return `<li class="${on ? "" : "off"}"><label><input type="checkbox" data-vm="${esc(k)}"${on ? " checked" : ""}><span>${esc(b.dataset.modName)}</span></label>` +
+      `<button type="button" data-vup="${esc(k)}" aria-label="Monter ${esc(b.dataset.modName)}"${same(blocks[i - 1]) ? "" : " disabled"}>↑</button>` +
+      `<button type="button" data-vdn="${esc(k)}" aria-label="Descendre ${esc(b.dataset.modName)}"${same(blocks[i + 1]) ? "" : " disabled"}>↓</button></li>`; }).join("");
+}
+function viewMove(k, d){
+  const blocks = modBlocks(viewTab), i = blocks.findIndex(b => b.dataset.mod === k), j = i + d;
+  if(i < 0 || !blocks[j] || blocks[j].parentElement !== blocks[i].parentElement) return;
+  const keys = blocks.map(b => b.dataset.mod); [keys[i], keys[j]] = [keys[j], keys[i]];
+  view.order[viewTab] = keys; viewSave(); viewApply(); renderView();
+}
+document.getElementById("btnSize").addEventListener("click", () => { view.size = VIEW_SIZES[(VIEW_SIZES.indexOf(view.size) + 1) % VIEW_SIZES.length]; viewSave(); viewApply(); renderView(); });
+document.getElementById("viewSize").addEventListener("click", ev => { const b = ev.target.closest("button[data-vs]"); if(!b) return; view.size = +b.dataset.vs; viewSave(); viewApply(); renderView(); });
+document.getElementById("viewHc").addEventListener("change", e => { view.hc = e.target.checked; viewSave(); viewApply(); });
+document.getElementById("viewDense").addEventListener("change", e => { view.dense = e.target.checked; viewSave(); viewApply(); });
+document.getElementById("viewTabs").addEventListener("click", ev => { const b = ev.target.closest("button[data-vt]"); if(!b) return;
+  const t = b.dataset.vt, off = new Set(view.tabsOff || []);
+  if(off.has(t)) off.delete(t); else if(Object.keys(TAB_NAMES).filter(x => !off.has(x)).length > 2) off.add(t);
+  view.tabsOff = [...off]; viewSave(); viewApply(); renderView(); });
+document.getElementById("viewModTab").addEventListener("click", ev => { const b = ev.target.closest("button[data-vmt]"); if(!b) return; viewTab = b.dataset.vmt; renderView(); });
+document.getElementById("viewMods").addEventListener("change", ev => { const c = ev.target.closest("input[data-vm]"); if(!c) return;
+  const h = new Set(view.hide[viewTab] || []); c.checked ? h.delete(c.dataset.vm) : h.add(c.dataset.vm); view.hide[viewTab] = [...h]; viewSave(); viewApply(); renderView(); });
+document.getElementById("viewMods").addEventListener("click", ev => { const u = ev.target.closest("button[data-vup]"), d = ev.target.closest("button[data-vdn]");
+  if(u) viewMove(u.dataset.vup, -1); if(d) viewMove(d.dataset.vdn, 1); });
+document.getElementById("viewReset").addEventListener("click", () => { Object.assign(view, {size: 1, hc: false, dense: false, tabsOff: [], hide: {}, order: {}, fold: {}}); viewSave();
+  // ordre d'origine : clés numérotées dans l'ordre du fichier
+  Object.keys(TAB_NAMES).forEach(tab => { view.order[tab] = modBlocks(tab).map(b => b.dataset.mod).sort((a, b) => modOrig[a] - modOrig[b]); });
+  viewApply(); view.order = {}; viewSave(); renderView(); });
+document.addEventListener("click", ev => { const f = ev.target.closest("h2 .fold"); if(!f) return; ev.preventDefault(); ev.stopPropagation();
+  const sec = f.closest("section"), tab = sec.dataset.modTab, k = sec.dataset.mod, s = new Set(view.fold[tab] || []);
+  s.has(k) ? s.delete(k) : s.add(k); view.fold[tab] = [...s]; viewSave(); viewApply(); });
+modInit();
+const modOrig = {}; Object.keys(TAB_NAMES).forEach(tab => modBlocks(tab).forEach((b, i) => { modOrig[b.dataset.mod] = i; }));
+viewApply(); renderView();
 
 /* ---------- Démarrage ---------- */
 document.getElementById("btnCalc").addEventListener("click", () => calculate(false));

@@ -341,16 +341,23 @@ le simulateur garde son profil 650 / 1450 / 1800 / 2100 m (référence 1800 m pa
 ## Mesures SnowMaster de la veille (Superbagnères)
 
 Onglet **Réglages › Mesures SnowMaster de la veille**. Chaque matin, on recopie les 4 moyennes « Ø » du tableau « Détails
-quotidiens » de SnowMaster (Météo, jour d'hier) : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus. À partir de 6 h, tant que
+quotidiens » de SnowMaster (Météo, jour d'hier) : moins de 1600 m, 1600–1800, 1800–2000, 2000 m et plus. Chaque moyenne regroupe
+plusieurs sondes de terrain de la tranche ; la prévision est comparée à l'altitude de calcul de la tranche. À partir de 6 h, tant que
 la veille n'est pas notée, un rappel s'affiche sous le bouton Calculer (bouton « Saisir »).
 
 - **Archive des prévisions** : à chaque « Calculer », l'application garde, pour chaque jour à venir, la température humide moyenne
-  prévue de 0 à 24 h dans chaque tranche (altitudes de comparaison 1450, 1700, 1900 et 2100 m), pour les modèles utilisés et pour
+  prévue de 0 à 24 h dans chaque tranche (altitudes de comparaison 1530, 1710, 1880 et 2070 m), pour les modèles utilisés et pour
   chaque modèle. Un jour garde la dernière prévision faite avant qu'il commence. 60 jours au plus.
 - **Tableau** des 14 derniers jours notés : mesuré / prévu, écart coloré (vert < 0,75 °C, orange < 1,5 °C, rouge au-delà),
   effacement d'un jour (✕).
 - **Bilan** : écart moyen par tranche ; après 3 jours, classement des modèles d'après vos mesures ; après 7 jours, bouton
   « Utiliser les 6 plus justes d'après vos mesures ».
+- **Modèle le plus juste d'hier** : dès que les mesures de la veille sont notées (ou d'un des 3 derniers jours), le Résumé
+  et l'onglet Graphiques (Modèles des courbes) disent quel modèle a été le plus juste ce jour-là : écart moyen sur les tranches
+  mesurées, sens de l'écart, comparaison avec la moyenne des modèles utilisés. Boutons « Afficher … sur les courbes »,
+  « Les 3 plus justes » et « Revenir à la moyenne » ; le classement du jour est dépliable dans Graphiques. Seuls les modèles
+  qui ont répondu au calcul en cours sont proposés. Le cadre du Résumé se masque (✕) jusqu'au jour noté suivant. Cela ne change
+  pas les chances de produire : pour choisir les modèles utilisés, le classement sur plusieurs jours reste la bonne base.
 - **Export** en fichier pour tableur (séparateur « ; », virgule décimale) : mesures, prévisions, chaque modèle.
 - Tout est gardé dans l'appareil utilisé (pas de serveur) : noter les mesures sur l'appareil où l'on fait « Calculer ».
   Les comparaisons commencent dès le premier jour noté qui a été prévu la veille.

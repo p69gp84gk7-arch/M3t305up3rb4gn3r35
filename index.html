@@ -1029,7 +1029,8 @@ const DOMAINS = {
       {alt:1880, cls:"1800–2000", lat:42.7599, lon:0.5489, name:"booster", short:"booster", t:[11,57,"82000100137BBFIILLMONPQSRTRPQOMMMJHD",-54,0.9]},
       {alt:2070, cls:"≥ 2000", lat:42.7606, lon:0.5429, name:"haut de station", short:"haut", t:[28,79,"76410000110102346AGKLQUUVWXWUSPMMJD8",-25,0.91]}
     ],
-    ref:1710, simRef:1800, diag:[2070, 1710, 1530],   // simRef : altitude de référence par défaut du simulateur
+    ref:1710, simRef:1800, diag:[2070, 1710, 1530],
+    hist:{alt:1800, lat:42.7686, lon:0.5776, name:"plateau"},   // point de l'historique : plateau, canon n° 120 (1798 m)   // simRef : altitude de référence par défaut du simulateur
     simAlts: [{alt:2100, name:"haut de station"}, {alt:1800, name:"plateau"}, {alt:1450, name:"bas de station"}, {alt:650, name:"vallée (Luchon)"}],
     inv: [
       {lat:42.7895, lon:0.5935, name:"vallée (Luchon)"}, {lat:42.7780, lon:0.5850, name:"bas de pente"},
@@ -4082,7 +4083,7 @@ const INFO = {
     Réglages (AROME HD, ARPEGE…). La ligne épaisse devient <b>la moyenne de ces modèles</b>, chacun comptant autant. Le détail
     d'une heure donne la valeur de chaque modèle.</li></ul><p>Les chances de produire, les zones de dispersion (8 scénarios sur 10) et le
     calendrier restent calculés sur tous les modèles utilisés. Le choix est gardé dans le téléphone.</p>`],
-  hist: ["Historique météo", `<p>Météo passée heure par heure, depuis 1980, à ${DOM.name}, au point de ${DOM.ref} m (milieu du domaine) :
+  hist: ["Historique météo", `<p>Météo passée heure par heure, depuis 1980, à ${DOM.name}, au point de ${(DOM.hist || {}).alt || DOM.ref} m (${DOM.hist ? DOM.hist.name : "milieu du domaine"}) :
     réanalyse <b>ERA5</b> du centre européen (ECMWF), servie par les archives d'Open-Meteo. Une réanalyse rejoue le passé avec un modèle
     météo nourri de toutes les observations disponibles (stations, ballons, satellites) : c'est la référence pour comparer des saisons
     entre elles.</p><ul><li>Maille de 9 à 25 km : comme pour les prévisions, la température est corrigée pour l'altitude du point,
@@ -4107,7 +4108,7 @@ const INFO = {
     d'une évolution du climat ; sur 10 saisons, la droite reflète surtout quelques hivers particuliers.</p>
     <p>Chaque saison est téléchargée une seule fois puis gardée dans le téléphone. Open-Meteo limitant le nombre de demandes par minute,
     charger 40 saisons prend quelques minutes la première fois.</p>`],
-  histSum: ["Bilan par période", `<p>Totaux et moyennes de chaque période, au point de ${DOM.ref} m : températures moyennes de l'air et humide, humidité, précipitations
+  histSum: ["Bilan par période", `<p>Totaux et moyennes de chaque période, au point de ${(DOM.hist || {}).alt || DOM.ref} m : températures moyennes de l'air et humide, humidité, précipitations
     (pluie et neige, en eau), neige tombée et plus grande hauteur de neige au sol (neige naturelle calculée par le modèle). La ligne
     « Moyenne » ne compte que les périodes terminées. Le bouton exporte toutes les valeurs jour par jour
     (tableur, séparateur « ; »).</p>`],
@@ -4257,7 +4258,7 @@ const HIST_HOURLY = "temperature_2m,relative_humidity_2m,wind_speed_10m,precipit
 const HIST_FIRST = 1980, HIST_MAX = 8, HIST_SHOW = 12, HIST_REFRESH = 12 * 3600e3;
 const HIST_COLS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];   // ordre fixe, validé (fond sombre)
 const STORE_HIST = domKey("neigeSB.historique");
-const HIST_PT = ALTS[REF_IDX];   // un seul point : milieu du domaine (pas de choix d'altitude dans l'onglet)
+const HIST_PT = DOM.hist || ALTS[REF_IDX];   // un seul point (pas de choix d'altitude dans l'onglet) : 1800 m à Superbagnères, sinon le milieu du domaine
 const HIST_VARS = [
   {id:"Tw", lab:"Température humide moyenne", short:"Humide moy.", unit:"°C", agg:"mean", d:1},
   {id:"Twn", lab:"Température humide la plus basse", short:"Humide min.", unit:"°C", agg:"mean", d:1},
@@ -4353,7 +4354,7 @@ async function histFetch(p){
   const ck = "hist|" + DOM.id + "|" + HIST_PT.alt + "|" + p.key;
   let mem = await idb.hget(ck);
   if(!mem){   // période déjà téléchargée par l'ancienne version (toutes les altitudes) : on garde le point de référence
-    const old = await idb.hget("hist|" + DOM.id + "|" + ALTS.map(a => a.alt).join(",") + "|" + p.key);
+    const old = ALTS.includes(HIST_PT) ? await idb.hget("hist|" + DOM.id + "|" + ALTS.map(a => a.alt).join(",") + "|" + p.key) : null;
     if(old && old.data && old.data.pts && old.data.pts[REF_IDX]){ mem = {t: old.t, done: old.done, data: {days: old.data.days, ranges: old.data.ranges, pts: [{D: old.data.pts[REF_IDX].D}]}}; idb.hput(ck, mem); }
   }
   if(mem && mem.data && (mem.done || Date.now() - mem.t < HIST_REFRESH)) return Object.assign({src: "mémoire"}, mem.data);

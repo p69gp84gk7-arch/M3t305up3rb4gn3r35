@@ -174,7 +174,7 @@ calcul (qui se règle dans Réglages › Modèles utilisés).
 
 ## Historique météo (onglet « Historique »)
 
-Météo passée heure par heure, depuis 1980, en un seul point du domaine choisi : son altitude de référence (1710 m à Superbagnères, 1600 m au Mourtis, 1450 m à Bourg-d'Oueil). Le choix d'altitude est masqué dans cet onglet. La source est la réanalyse **ERA5** du centre européen (ECMWF), servie par les archives d'Open-Meteo (`archive-api.open-meteo.com`).
+Météo passée heure par heure, depuis 1980, en un seul point du domaine choisi : 1800 m à Superbagnères (plateau, au canon n° 120), et l'altitude de référence ailleurs (1600 m au Mourtis, 1450 m à Bourg-d'Oueil). Le choix d'altitude est masqué dans cet onglet. La source est la réanalyse **ERA5** du centre européen (ECMWF), servie par les archives d'Open-Meteo (`archive-api.open-meteo.com`).
 
 **Ce qu'on peut faire :**
 - **Choisir les périodes.** Ce sont des saisons d'hiver (1er octobre → 30 avril) ou des années civiles. On peut en comparer jusqu'à 8, chacune garde sa couleur. Des raccourcis choisissent les 3, 5 ou 8 dernières ; « Toutes (depuis 1980) » montre les plus anciennes.
@@ -216,7 +216,7 @@ Le lissage (moyenne mobile) se règle sur 7, 15 ou 30 jours.
 - **Résultat** : la droite de tendance avec sa pente « par 10 ans » et r, qui dit si la tendance est nette. On obtient aussi la moyenne, la période la plus haute et la plus basse, et un tableau des valeurs.
 - **Chargement** : il est lancé par un bouton, avec le temps estimé. Open-Meteo limite le nombre de demandes par minute.
 
-**Chargement.** Il y a une demande par période, pour le point de référence. Les saisons déjà téléchargées par la version précédente (toutes les altitudes) sont reprises sans nouvelle demande. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
+**Chargement.** Il y a une demande par période, pour le point de référence. Au Mourtis et à Bourg-d'Oueil, les saisons déjà téléchargées par la version précédente (toutes les altitudes) sont reprises sans nouvelle demande ; à Superbagnères, le point de 1800 m est nouveau et les saisons sont redemandées une fois. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
 
 **Limites.** La maille fait 9 à 25 km. Comme pour les prévisions, la température est corrigée pour l'altitude, mais pas l'humidité. L'historique montre les tendances et les écarts entre saisons, pas la valeur exacte d'une sonde. Il ne donne pas d'heures de production : sans données d'exploitation pour le vérifier, ce calcul ne serait pas fiable.
 

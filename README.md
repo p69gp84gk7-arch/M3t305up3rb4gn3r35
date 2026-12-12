@@ -174,13 +174,11 @@ calcul (qui se règle dans Réglages › Modèles utilisés).
 
 ## Historique météo (onglet « Historique »)
 
-Météo passée heure par heure, depuis 1980, aux points d'altitude du domaine choisi. La source est la réanalyse **ERA5** du centre européen (ECMWF), servie par les archives d'Open-Meteo (`archive-api.open-meteo.com`).
+Météo passée heure par heure, depuis 1980, en un seul point du domaine choisi : 1800 m à Superbagnères (plateau, au canon n° 120), et l'altitude de référence ailleurs (1600 m au Mourtis, 1450 m à Bourg-d'Oueil). Le choix d'altitude est masqué dans cet onglet. La source est la réanalyse **ERA5** du centre européen (ECMWF), servie par les archives d'Open-Meteo (`archive-api.open-meteo.com`).
 
 **Ce qu'on peut faire :**
 - **Choisir les périodes.** Ce sont des saisons d'hiver (1er octobre → 30 avril) ou des années civiles. On peut en comparer jusqu'à 8, chacune garde sa couleur. Des raccourcis choisissent les 3, 5 ou 8 dernières ; « Toutes (depuis 1980) » montre les plus anciennes.
-- **Heures de production cumulées.** Le graphique montre les heures où la température humide et le vent étaient sous les seuils des Réglages. Les courbes sont alignées sur la date. Une phrase compare la période en cours aux autres, à la même date.
-- **Comparer une variable.** On choisit parmi :
-  - les heures de production par jour ;
+- **Comparer une variable.** Les courbes sont alignées sur la date ; une phrase compare la période en cours aux autres, à son dernier jour connu. On choisit parmi :
   - la température humide (moyenne, plus basse) ;
   - la température de l'air (moyenne, plus basse, plus haute) ;
   - l'humidité et le vent ;
@@ -191,13 +189,12 @@ Météo passée heure par heure, depuis 1980, aux points d'altitude du domaine c
 - **Lire les valeurs.** On touche le graphique pour lire les valeurs d'un jour.
 - **Par mois.** Un tableau mois par mois donne la variable choisie, avec la moyenne.
 - **Bilan par période.** Il donne :
-  - les heures de production et les jours d'au moins 8 h, avec le premier de ces jours ;
   - les températures moyennes ;
   - l'humidité, les précipitations et la neige tombée ;
   - la plus grande hauteur de neige au sol.
 
   Il se termine par la moyenne des périodes terminées.
-- **Export CSV.** Il donne toutes les valeurs jour par jour, pour toutes les altitudes (séparateur `;`).
+- **Export CSV.** Il donne toutes les valeurs jour par jour (séparateur `;`).
 
 **Outils de mesure.** Une barre d'outils reste visible en haut de l'écran et s'applique à tous les graphiques de l'onglet.
 - **📈 Tendance** : droite des moindres carrés de chaque période, en pointillés, avec sa pente « par mois ».
@@ -213,16 +210,15 @@ Le lissage (moyenne mobile) se règle sur 7, 15 ou 30 jours.
 
 **Tendance sur plusieurs années.** Une valeur par saison ou par année terminée, sur 10, 20 ou 30 ans, ou depuis 1980.
 - **Valeurs au choix :**
-  - heures de production, jours d'au moins 8 h, date du premier de ces jours ;
   - températures humide et de l'air, humidité ;
   - précipitations, neige tombée, neige au sol.
 - **Partie de la période** : toute la période ou un seul mois (par exemple décembre).
-- **Résultat** : la droite de tendance avec sa pente « par 10 ans » et r, qui dit si la tendance est nette. On obtient aussi la moyenne, la période la plus et la moins favorable, et un tableau des valeurs.
+- **Résultat** : la droite de tendance avec sa pente « par 10 ans » et r, qui dit si la tendance est nette. On obtient aussi la moyenne, la période la plus haute et la plus basse, et un tableau des valeurs.
 - **Chargement** : il est lancé par un bouton, avec le temps estimé. Open-Meteo limite le nombre de demandes par minute.
 
-**Chargement.** Il y a une demande par période, pour toutes les altitudes à la fois. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
+**Chargement.** Il y a une demande par période, pour le point de référence. Au Mourtis et à Bourg-d'Oueil, les saisons déjà téléchargées par la version précédente (toutes les altitudes) sont reprises sans nouvelle demande ; à Superbagnères, le point de 1800 m est nouveau et les saisons sont redemandées une fois. Les périodes terminées sont gardées dans le téléphone (IndexedDB) sans limite de durée et ne sont téléchargées qu'une fois. La période en cours est redemandée au bout de 12 h. Les derniers jours arrivent avec environ 5 jours de retard.
 
-**Limites.** La maille fait 9 à 25 km. Comme pour les prévisions, la température est corrigée pour l'altitude, mais pas l'humidité. L'historique montre les tendances et les écarts entre saisons, pas la valeur exacte d'une sonde.
+**Limites.** La maille fait 9 à 25 km. Comme pour les prévisions, la température est corrigée pour l'altitude, mais pas l'humidité. L'historique montre les tendances et les écarts entre saisons, pas la valeur exacte d'une sonde. Il ne donne pas d'heures de production : sans données d'exploitation pour le vérifier, ce calcul ne serait pas fiable.
 
 ## Simulateur de température humide
 

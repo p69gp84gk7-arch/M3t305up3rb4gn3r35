@@ -123,6 +123,7 @@ l'altitude restent en haut. L'onglet ouvert est gardé dans le téléphone.
 | **Résumé** | Jour par jour, Démarrages possibles |
 | **Calendrier** | Calendrier à 15 jours façon Apple, sur toute la largeur |
 | **Carte** | Carte des canons avec le relief (ombrage, courbes de niveau), démarrage de l'installation jour par jour ; en dessous, temps de fonctionnement estimé (une barre par altitude) |
+| **Damage** | Quand sortir les dameuses : pour chaque nuit, le meilleur créneau aux 3 altitudes (favorable, possible, à éviter) et ses raisons ; manteau neigeux estimé (hauteur, neige fraîche, état de surface) ; réglages du damage |
 | **Graphiques** | Heure par heure, Humidité, Diagramme des scénarios, Iso 0 °C, Vent et précipitations |
 | **Tableaux** | Toutes les altitudes, Par modèle, Modèles indisponibles (avec choix des modèles affichés) |
 | **Réglages** | Réglages des seuils, Modèles utilisés, Simulateur de température humide (profil de la montagne, 650 à 2100 m), Affichage, Comment c'est calculé |
@@ -164,6 +165,26 @@ l'altitude restent en haut. L'onglet ouvert est gardé dans le téléphone.
 - **Bulles d'information** : un petit « i » à côté de chaque titre, de chaque tableau et de chaque modèle
   (dans « Modèles utilisés » et dans le tableau « Par modèle »). En le touchant, une bulle explique
   simplement ce que montre le bloc, ou d'où vient le modèle, sa précision et sa portée.
+
+## Damage : quand sortir les dameuses (onglet « Damage »)
+
+L'onglet se charge seul (pas besoin de « Calculer ») : une demande Open-Meteo (meilleur modèle) aux 3 altitudes du schéma
+(Superbagnères : 2070, 1710 et 1530 m), avec les 3 jours passés pour connaître l'histoire du manteau. La réponse est gardée
+1 h dans le téléphone ; « Mettre à jour » la redemande.
+
+Chaque heure reçoit une note de 0 à 100 ; pour chaque nuit de service (17 h → 7 h par défaut), le créneau affiché est celui qui
+a la meilleure note moyenne sur la durée d'un passage (4 h par défaut). Vert dès 70, orange dès 40, rouge en dessous.
+
+| Situation | Effet |
+|---|---|
+| Manteau sous la hauteur minimale (15 cm), rafales au-dessus du maximum (60 km/h), pluie | à éviter |
+| Fortes chutes en cours (≥ 1,5 cm/h) | à éviter ; au-delà de 30 cm en 24 h : damage de tassement conseillé (possible) |
+| Neige trop humide (au-dessus de +2 °C) | à éviter ; de +0,5 à +2 °C : moins bien |
+| Vent fort (70 % du maximum), neige en cours, brouillard, redoux dans les 6 h, neige regelée très dure, neige très froide | moins bien |
+| Regel après redoux ou pluie, fin des chutes | bon moment (signalé) |
+
+Les seuils et les heures de service se règlent en bas de l'onglet. La hauteur de neige du modèle est indicative (relief lissé,
+ni neige de culture ni damage). C'est une aide : la sécurité et la décision restent au chef de damage.
 
 ## Choix des modèles affichés dans le tableau
 

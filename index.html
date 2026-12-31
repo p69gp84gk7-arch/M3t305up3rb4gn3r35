@@ -62,6 +62,32 @@ details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;alig
 details>summary::-webkit-details-marker{display:none}
 details>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
 details[open]>summary::before{transform:rotate(90deg)}
+.dam-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px;flex-wrap:wrap}
+.dam-n{border:1px solid var(--line);border-radius:12px;background:var(--card2);margin:8px 0;padding:0}
+.dam-n>summary{padding:8px 10px;display:block;min-height:0}
+.dam-n>summary::before{content:none}
+.dam-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.dam-h small{font-weight:600;color:var(--muted);font-size:.78rem}
+.dam-row{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:6px;align-items:center;margin-top:5px}
+.dam-row .a{font-size:.78rem;letter-spacing:-.01em;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dam-v{display:flex;align-items:center;gap:6px;min-width:0}
+.dam-v b{flex:0 0 auto;font-size:.78rem;padding:2px 7px;border-radius:999px;color:#0b1520}
+.dam-v span{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dam-strip{display:flex;gap:1px;margin-top:3px;align-items:center;height:12px}
+.dam-strip i{flex:1;height:6px;border-radius:2px;min-width:0;opacity:.55}
+.dam-strip i.w{height:12px;opacity:1}
+.dam-why{padding:0 10px 10px;font-size:.86rem}
+.dam-why h4{margin:10px 0 2px;font-size:.86rem}
+.dam-why ul{margin:2px 0;padding-left:18px}
+.dam-why li.bad{color:var(--bad)} .dam-why li.warn{color:var(--warn)} .dam-why li.good{color:var(--good)}
+.dam-na{background:var(--s0)}
+.dam-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--ink2);margin-top:8px}
+.dam-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.dam-in{width:84px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);text-align:center;font-size:1rem}
+.dam-tab{width:100%;border-collapse:collapse;font-size:.86rem}
+.dam-tab th,.dam-tab td{padding:6px 4px;white-space:normal;border-radius:0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.dam-tab th{color:var(--muted);font-weight:600;font-size:.76rem}
+@media (min-width:1100px){#tab-damage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 18px;align-items:start}#tab-damage.hidden{display:none}#secDamPlan{grid-row:span 2}}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
 .set-row label{flex:1;font-size:.95rem}
 .stepper{display:flex;align-items:center;gap:4px}
@@ -169,7 +195,7 @@ footer a{color:var(--ink2)}
 .chip-w > .info{position:absolute;right:8px;top:50%;margin:-12px 0 0}
 /* Onglets */
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(7,1fr);
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(8,1fr);
   background:rgba(11,18,26,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .tabbar button{min-height:58px;border:0;background:none;color:var(--muted);font-size:.78rem;font-weight:600;border-radius:12px;
@@ -245,8 +271,8 @@ body.simple{padding-bottom:env(safe-area-inset-bottom)}
 .links a:active{background:#22344a}
 /* Calendrier 15 jours */
 .tabbar button{font-size:.72rem;min-width:0;padding:0 1px;overflow:hidden}
-@media (max-width:440px){.tabbar{padding-left:2px;padding-right:2px;gap:0}.tabbar button{font-size:.62rem;letter-spacing:-.025em;padding:0}}
-@media (max-width:360px){.tabbar button{font-size:.54rem;letter-spacing:-.035em}.tabbar button svg{width:22px;height:22px}}
+@media (max-width:440px){.tabbar{padding-left:2px;padding-right:2px;gap:0}.tabbar button{font-size:.58rem;letter-spacing:-.045em;padding:0}}
+@media (max-width:360px){.tabbar button{font-size:.5rem;letter-spacing:-.05em}.tabbar button svg{width:22px;height:22px}}
 .ct-row{display:grid;grid-template-columns:118px 1fr 48px;align-items:center;gap:8px;margin:7px 0}
 .ct-row .n{font-size:.85rem;line-height:1.15}
 .ct-row .n b{display:block;font-size:.95rem}
@@ -451,7 +477,7 @@ html.dense section,html.dense .card{padding:10px 12px;margin:8px 0}
 html.dense h2{margin-bottom:6px}
 html.tx .tabbar button{font-size:11.5px}
 @media (max-width:440px){html.tx .tabbar button{font-size:9.9px}}
-@media (max-width:360px){html.tx .tabbar button{font-size:8.6px}}
+@media (max-width:360px){html.tx .tabbar button{font-size:8px;letter-spacing:-.05em}}
 @media (min-width:1100px){html.tx .tabbar button{font-size:15px}}
 @media (max-width:400px){html.tx .day-l .nw{white-space:normal}html.tx .day-l li{grid-template-columns:52px 46px minmax(0,1fr)}html.tx .set-row{flex-wrap:wrap}}
 /* grand texte sur petit écran : la barre du haut garde une taille fixe pour que tout tienne sur une ligne */
@@ -601,6 +627,33 @@ section.folded > h2{margin-bottom:6px}
         <div id="calTotals"></div>
       </section>
     </div>
+  </div>
+
+  <div class="tab hidden" id="tab-damage" role="tabpanel" aria-labelledby="tb-damage">
+    <section id="secDamPlan">
+      <h2>Quand sortir les dameuses <button type="button" class="info" data-info="damage" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div class="small muted">Pour chaque nuit, le meilleur créneau de damage aux 3 altitudes, d'après la météo prévue et l'état estimé
+        du manteau neigeux (chutes, pluie, redoux, regel, vent). Touchez une nuit pour voir les raisons. Aide à la décision : le chef de damage décide.</div>
+      <div class="dam-top"><span class="small ink2" id="damStatus" aria-live="polite"></span>
+        <button type="button" class="upd-btn" id="damReload">Mettre à jour</button></div>
+      <div id="damNights"></div>
+      <div class="legend dam-legend"><span><i style="background:var(--good)"></i>Favorable</span><span><i style="background:var(--warn)"></i>Possible</span><span><i style="background:var(--bad)"></i>À éviter</span><span><i class="dam-na"></i>Pas de donnée</span></div>
+    </section>
+    <section id="secDamSnow">
+      <h2>Manteau neigeux (estimé) <button type="button" class="info" data-info="damSnow" aria-label="Explication" aria-expanded="false">i</button></h2>
+      <div id="damSnow"></div>
+    </section>
+    <section id="secDamSet">
+      <details id="damSetBox">
+        <summary>Réglages du damage</summary>
+        <div class="set-row"><label for="damGust">Rafales maximales (km/h)</label><input id="damGust" class="dam-in" type="number" inputmode="numeric" min="20" max="120" step="5" data-ds="gust"></div>
+        <div class="set-row"><label for="damDepth">Hauteur de neige minimale (cm)</label><input id="damDepth" class="dam-in" type="number" inputmode="numeric" min="0" max="100" step="5" data-ds="depth"></div>
+        <div class="set-row"><label for="damStart">Début du service (heure)</label><input id="damStart" class="dam-in" type="number" inputmode="numeric" min="0" max="23" step="1" data-ds="start"></div>
+        <div class="set-row"><label for="damEnd">Fin du service (heure)</label><input id="damEnd" class="dam-in" type="number" inputmode="numeric" min="0" max="23" step="1" data-ds="end"></div>
+        <div class="set-row"><label for="damLen">Durée d'un passage (heures)</label><input id="damLen" class="dam-in" type="number" inputmode="numeric" min="1" max="12" step="1" data-ds="len"></div>
+        <button type="button" class="link" id="damReset">Revenir aux valeurs par défaut (60 km/h, 15 cm, 17 h → 7 h, 4 h)</button>
+      </details>
+    </section>
   </div>
 
   <div class="tab hidden" id="tab-graphs" role="tabpanel" aria-labelledby="tb-graphs">
@@ -1011,6 +1064,7 @@ section.folded > h2{margin-bottom:6px}
   <button type="button" role="tab" id="tb-resume" data-tab="resume" aria-controls="tab-resume"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>Résumé</button>
   <button type="button" role="tab" id="tb-cal" data-tab="cal" aria-controls="tab-cal"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h6M7 17h10"/></svg>Calendrier</button>
   <button type="button" role="tab" id="tb-carte" data-tab="carte" aria-controls="tab-carte"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
+  <button type="button" role="tab" id="tb-damage" data-tab="damage" aria-controls="tab-damage"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="15" height="5" rx="2.5"/><path d="M5 15v-4h6l3 4M18 17h3l-1-5"/><circle cx="7" cy="17.5" r=".6"/><circle cx="14" cy="17.5" r=".6"/></svg>Damage</button>
   <button type="button" role="tab" id="tb-graphs" data-tab="graphs" aria-controls="tab-graphs"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Graphiques</button>
   <button type="button" role="tab" id="tb-tables" data-tab="tables" aria-controls="tab-tables"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg>Tableaux</button>
   <button type="button" role="tab" id="tb-hist" data-tab="hist" aria-controls="tab-hist"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Historique</button>
@@ -4746,9 +4800,194 @@ let histResizeT = null;
 addEventListener("resize", () => { clearTimeout(histResizeT); histResizeT = setTimeout(() => { if(curTab === "hist") renderHist(); }, 200); });
 
 /* ---------- Onglets ---------- */
+/* ---------- Damage : quand sortir les dameuses ----------
+   Une demande Open-Meteo (meilleur modèle) aux 3 altitudes du schéma, avec les 3 jours passés pour connaître l'histoire du
+   manteau (chutes, pluie, redoux). Chaque heure reçoit une note de 0 à 100 ; pour chaque nuit de service, on cherche le
+   créneau (durée d'un passage) qui a la meilleure note moyenne. Réponse gardée 1 h dans le téléphone. */
+const STORE_DAM = "neigeSB.damage", STORE_DAMDATA = domKey("neigeSB.damageDonnees");
+const DAM_DEF = {gust:60, depth:15, start:17, end:7, len:4};
+const DAM_LIM = {gust:[20, 120], depth:[0, 100], start:[0, 23], end:[0, 23], len:[1, 12]};
+const DAM_VARS = "temperature_2m,relative_humidity_2m,precipitation,rain,snowfall,snow_depth,wind_gusts_10m,visibility";
+const DAM_TTL = 3600e3, DAM_OK = 70, DAM_PE = 40;   // note moyenne : favorable dès 70, possible dès 40
+let damSet = Object.assign({}, DAM_DEF, loadJSON(STORE_DAM) || {});
+let damData = null, damBusy = false, damErr = "";
+const damOpen = new Set();   // nuits dépliées
+function damPts(){ return DIAG_ALTS.map(alt => ALTS.find(a => a.alt === alt)).filter(Boolean); }
+function damURL(){
+  const P = damPts();
+  return DET_API + "?" + ["latitude=" + P.map(a => a.lat).join(","), "longitude=" + P.map(a => a.lon).join(","),
+    "elevation=" + P.map(a => a.alt).join(","), "hourly=" + DAM_VARS, "models=best_match", "timezone=Europe%2FParis",
+    "wind_speed_unit=kmh", "past_days=3", "forecast_days=8"].join("&");
+}
+async function damLoad(force){
+  if(damBusy) return;
+  const url = damURL(), c = loadJSON(STORE_DAMDATA);
+  if(c && c.url === url && !damData) damData = c;   // on montre la dernière réponse en attendant
+  if(!force && damData && Date.now() - damData.t < DAM_TTL){ renderDam(); return; }
+  damBusy = true; damErr = ""; renderDam();
+  try{
+    const body = await fetchJSON(url, 30000), arr = Array.isArray(body) ? body : [body];
+    if(arr.length !== damPts().length || !arr.every(p => p.hourly && p.hourly.time)) throw new Error("réponse incomplète");
+    damData = {t: Date.now(), url, pts: arr.map(p => p.hourly)};
+    saveJSON(STORE_DAMDATA, damData);
+  }catch(e){ damErr = e.message || String(e); }
+  damBusy = false; renderDam();
+}
+// heures d'un point : température, humidité, température humide, pluie (mm), neige (cm), hauteur (cm), rafales, visibilité
+function damHours(h, alt){
+  const P = pressureAt(alt), g = (k, i) => h[k] ? h[k][i] : null;
+  return h.time.map((t, i) => { const T = g("temperature_2m", i), rh = g("relative_humidity_2m", i), d = g("snow_depth", i);
+    return {t, T, rh, tw: T == null || rh == null ? null : wetBulb(T, Math.max(rh, 0.5), P), rain: g("rain", i) || 0,
+      sf: g("snowfall", i) || 0, depth: d == null ? null : d * 100, gust: g("wind_gusts_10m", i), vis: g("visibility", i)}; });
+}
+const damSum = (H, k, a, b) => { let s = 0; for(let j = Math.max(0, a); j < Math.min(H.length, b); j++) s += H[j][k] || 0; return s; };
+// redoux ou pluie dans les k heures avant i
+function damMelt(H, i, k){ for(let j = Math.max(0, i - k); j < i; j++){ const x = H[j]; if((x.T != null && x.T > 1) || x.rain >= 0.2) return true; } return false; }
+// note d'une heure : {s, why:[{c:"bad"|"warn"|"good", m}]}
+function damEval(H, i){
+  const x = H[i]; if(!x || x.T == null) return null;
+  const S = damSet, why = [], add = (c, m) => why.push({c, m});
+  let s = 100, block = false;
+  const sf24 = damSum(H, "sf", i - 23, i + 1), sfNext = damSum(H, "sf", i + 1, i + 4), melt = damMelt(H, i, 24);
+  let cold = true, nNext = 0;   // les 6 h suivantes restent froides (la neige travaillée prend : frittage)
+  for(let j = i + 1; j <= i + 6 && j < H.length; j++){ if(H[j].T == null) continue; nNext++; if(H[j].T > -0.5) cold = false; }
+  if(!nNext) cold = x.T <= -0.5;
+  const r = v => Math.round(v);
+  // contraintes
+  if(x.depth != null && x.depth < S.depth){ add("bad", `Manteau trop mince (${r(x.depth)} cm) : risque de racler le sol`); block = true; }
+  if(x.gust != null && x.gust >= S.gust){ add("bad", `Rafales ${r(x.gust)} km/h : sécurité (treuil) et piste aussitôt soufflée`); block = true; }
+  else if(x.gust != null && x.gust >= 0.7 * S.gust){ add("warn", `Vent fort (rafales ${r(x.gust)} km/h) : la neige damée sera en partie soufflée`); s -= 35; }
+  if(x.rain >= 0.3){ add("bad", `Pluie (${num(x.rain)} mm/h) : neige détrempée, attendre le regel`); block = true; }
+  if(x.sf >= 1.5){
+    if(sf24 >= 30){ add("warn", `Fortes chutes (${r(sf24)} cm en 24 h) : damage de tassement conseillé pour ne pas laisser trop épaissir`); s -= 40; }
+    else { add("bad", `Fortes chutes en cours (${num(x.sf)} cm/h) : le travail serait recouvert, attendre la fin`); s -= 65; }
+  } else if(x.sf >= 0.3 && sfNext >= 1){ add("warn", "Neige en cours : mieux vaut attendre la fin des chutes"); s -= 30; }
+  if(x.T > 2){ add("bad", `Neige trop humide (${temp(x.T)}) : ornières, neige qui colle`); s -= 65; }
+  else if(x.T > 0.5){ add("warn", `Neige humide (${temp(x.T)}) : attendre que la température baisse`); s -= 30; }
+  if(x.vis != null && x.vis < 150){ add("warn", `Brouillard (visibilité ${r(x.vis)} m)`); s -= 20; }
+  // état du manteau
+  if(x.T <= 0.5 && melt){
+    if(x.T > -7 && cold) add("good", "Regel après redoux ou pluie : damer maintenant donne une piste dure et durable");
+    else if(x.T <= -7){ add("warn", "Neige déjà regelée et dure : à fraiser, surface granuleuse"); s -= 15; }
+  }
+  if(sf24 >= 5 && x.sf < 0.3 && sfNext < 0.5) add("good", `Fin des chutes (${r(sf24)} cm en 24 h) : bon moment pour damer la neige fraîche`);
+  if(x.T < -12 && !melt){ add("warn", "Neige très froide et sèche : elle prend lentement, la laisser reposer avant l'ouverture"); s -= 10; }
+  if(x.T <= 0.5 && !cold){ add("warn", "Redoux dans les 6 h qui suivent : la piste damée ramollira"); s -= 15; }
+  if(!why.length) add("good", "Conditions stables : damage d'entretien");
+  s = Math.max(0, Math.min(100, s)); if(block) s = Math.min(s, 20);
+  return {s, why};
+}
+function damCls(s){ return s == null ? "" : s >= DAM_OK ? "good" : s >= DAM_PE ? "warn" : "bad"; }
+const DAM_LAB = {good: "Favorable", warn: "Possible", bad: "À éviter", "": "—"};
+const damCol = c => c ? `var(--${c})` : "var(--s0)";
+// nuits de service : de S.start (jour J) à S.end (J ou J+1), à partir de la nuit en cours
+function damNights(times){
+  const S = damSet, now = parisNowKey(), out = [], days = [...new Set(times.map(t => t.slice(0, 10)))];
+  const idx = new Map(times.map((t, i) => [t, i]));
+  days.forEach(d => {
+    const hs = [], d2 = S.end > S.start ? d : addDay(d, 1);
+    for(let h = S.start, dd = d; ; ){ const k = `${dd}T${String(h).padStart(2, "0")}:00`; hs.push(idx.has(k) ? idx.get(k) : -1);
+      h++; if(h === 24){ h = 0; dd = addDay(dd, 1); } if(dd === d2 && h === S.end) break; if(hs.length > 24) break; }
+    const endKey = times[hs[hs.length - 1]];
+    if(hs.every(i => i < 0) || (endKey && endKey < now) || hs.filter(i => i >= 0).length < hs.length / 2) return;
+    out.push({d, hs});
+  });
+  return out;
+}
+function addDay(d, n){ const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function damPlan(H, hs){
+  const ev = hs.map(i => i < 0 ? null : damEval(H, i)), L = Math.min(damSet.len, hs.length);
+  let best = null;
+  for(let a = 0; a + L <= hs.length; a++){
+    const w = ev.slice(a, a + L); if(w.some(e => !e)) continue;
+    const m = w.reduce((t, e) => t + e.s, 0) / L;
+    if(!best || m > best.m + 0.01) best = {a, m};
+  }
+  return {ev, best};
+}
+function damHourLab(t){ return +t.slice(11, 13) + "\u00a0h"; }
+function renderDam(){
+  const st = document.getElementById("damStatus"); if(!st) return;
+  ["gust", "depth", "start", "end", "len"].forEach(k => { const el = document.querySelector(`.dam-in[data-ds="${k}"]`); if(el && document.activeElement !== el) el.value = damSet[k]; });
+  document.getElementById("damReload").disabled = damBusy;
+  const age = damData ? Math.round((Date.now() - damData.t) / 60000) : null;
+  st.innerHTML = damBusy ? "Chargement des prévisions…" : damErr ? `<span style="color:var(--bad)">Échec : ${esc(damErr)}</span>${damData ? " — dernières prévisions gardées" : ""}`
+    : damData ? `Prévisions Open-Meteo (meilleur modèle) ${age < 2 ? "à l'instant" : age < 60 ? `il y a ${age} min` : `il y a ${Math.round(age / 60)} h`}` : "";
+  const nEl = document.getElementById("damNights"), sEl = document.getElementById("damSnow");
+  if(!damData){ nEl.innerHTML = damBusy ? "" : `<p class="small muted">Pas encore de prévisions.</p>`; sEl.innerHTML = ""; return; }
+  const P = damPts(), HH = damData.pts.map((h, k) => damHours(h, P[k].alt)), times = damData.pts[0].time;
+  const nights = damNights(times);
+  nEl.innerHTML = nights.map(n => {
+    const d0 = new Date(n.d + "T12:00:00Z"), lab = `${cap(DOW[d0.getUTCDay()])} ${d0.getUTCDate()} → ${DOW[(d0.getUTCDay() + 1) % 7]}`;
+    const plans = HH.map(H => damPlan(H, n.hs));
+    const rows = plans.map((pl, k) => {
+      const b = pl.best, c = b ? damCls(b.m) : "";
+      const win = b ? `${damHourLab(times[n.hs[b.a]])} → ${damHourLab(addHour(times[n.hs[b.a + Math.min(damSet.len, n.hs.length) - 1]]))}` : "pas de créneau";
+      const strip = pl.ev.map((e, j) => `<i class="${b && j >= b.a && j < b.a + damSet.len ? "w" : ""}" style="background:${damCol(e ? damCls(e.s) : "")}" title="${times[n.hs[j]] ? damHourLab(times[n.hs[j]]) : ""}${e ? " : " + e.s + "/100" : ""}"></i>`).join("");
+      return `<div class="dam-row"><span class="a">${altLab(P[k])}</span><div><div class="dam-v"><b style="background:${damCol(c)}">${DAM_LAB[c]}</b><span>${c === "bad" ? "aucun bon créneau" : win}</span></div><div class="dam-strip">${strip}</div></div></div>`;
+    }).join("");
+    const why = plans.map((pl, k) => {
+      const b = pl.best; if(!b) return "";
+      const cnt = new Map();
+      pl.ev.slice(b.a, b.a + damSet.len).forEach(e => e && e.why.forEach(w => { const key = w.c + "|" + w.m.replace(/\d+([,.]\d+)?/g, "#"); if(!cnt.has(key)) cnt.set(key, w); }));
+      const ord = {bad: 0, warn: 1, good: 2}, list = [...cnt.values()].sort((a, b) => ord[a.c] - ord[b.c]).slice(0, 4);
+      const H = HH[k], i0 = n.hs[b.a], x = H[i0];
+      const fig = x ? `neige ${x.depth == null ? "—" : Math.round(x.depth) + "\u00a0cm"}, fraîche 24 h ${Math.round(damSum(H, "sf", i0 - 23, i0 + 1))}\u00a0cm, ${temp(x.T)}, rafales ${x.gust == null ? "—" : Math.round(x.gust) + "\u00a0km/h"}` : "";
+      return `<h4>${altLab(P[k])} — note ${Math.round(b.m)}/100 <small class="muted">(${fig})</small></h4><ul>${list.map(w => `<li class="${w.c}">${esc(w.m)}</li>`).join("")}</ul>`;
+    }).join("");
+    return `<details class="dam-n" data-dn="${n.d}"${damOpen.has(n.d) ? " open" : ""}><summary><div class="dam-h"><span>${lab}</span><small>${damSet.start}\u00a0h → ${damSet.end}\u00a0h</small></div>${rows}</summary><div class="dam-why">${why}</div></details>`;
+  }).join("") || `<p class="small muted">Aucune nuit dans les prévisions.</p>`;
+  // manteau neigeux à l'heure actuelle
+  const now = parisNowKey(), ni = Math.max(0, times.indexOf(now));
+  sEl.innerHTML = `<table class="dam-tab"><thead><tr><th>Altitude</th><th>Hauteur</th><th>Fraîche 24 h / 72 h</th><th>Surface</th></tr></thead><tbody>` +
+    HH.map((H, k) => { const x = H[ni] || {};
+      return `<tr><td>${altLab(P[k])}</td><td>${x.depth == null ? "—" : Math.round(x.depth) + "\u00a0cm"}</td><td>${Math.round(damSum(H, "sf", ni - 23, ni + 1))} / ${Math.round(damSum(H, "sf", ni - 71, ni + 1))}\u00a0cm</td><td>${damState(H, ni)}</td></tr>`; }).join("") +
+    `</tbody></table><div class="small muted" style="margin-top:6px">Maintenant (${damHourLab(times[ni])}), d'après le modèle : la hauteur de neige du modèle est approximative (relief lissé, pas de neige de culture ni de damage).</div>`;
+}
+function addHour(t){ const x = new Date(t + ":00Z"); x.setUTCHours(x.getUTCHours() + 1); return x.toISOString().slice(0, 16); }
+// état de surface estimé
+function damState(H, i){
+  const x = H[i]; if(!x || x.T == null) return "—";
+  const sf24 = damSum(H, "sf", i - 23, i + 1);
+  let last = -1; for(let j = i; j >= 0; j--){ if((H[j].T != null && H[j].T > 1) || H[j].rain >= 0.2){ last = j; break; } }
+  const ago = last < 0 ? null : i - last;
+  if(x.depth != null && x.depth < 5) return "Pas ou très peu de neige";
+  if(x.rain >= 0.3) return "Pluie sur la neige";
+  if(x.T > 0.5) return "Humide (fonte)";
+  if(sf24 >= 5) return `Fraîche (${Math.round(sf24)} cm en 24 h)`;
+  if(ago != null && ago <= 48) return `Regelée, dure (redoux il y a ${ago} h)`;
+  if(x.T < -8) return "Froide et sèche";
+  return "Transformée, stable";
+}
+document.getElementById("damReload").addEventListener("click", () => damLoad(true));
+document.getElementById("damNights").addEventListener("toggle", ev => {
+  const d = ev.target.closest && ev.target.closest("details.dam-n"); if(!d) return;
+  if(d.open) damOpen.add(d.dataset.dn); else damOpen.delete(d.dataset.dn);
+}, true);
+document.getElementById("secDamSet").addEventListener("change", ev => {
+  const el = ev.target.closest(".dam-in"); if(!el) return;
+  const k = el.dataset.ds, v = Math.round(parseFloat(String(el.value).replace(",", ".")));
+  if(isFinite(v)){ const [lo, hi] = DAM_LIM[k]; damSet[k] = Math.min(hi, Math.max(lo, v)); if(damSet.start === damSet.end) damSet.end = (damSet.start + 1) % 24; saveJSON(STORE_DAM, damSet); }
+  renderDam();
+});
+document.getElementById("damReset").addEventListener("click", () => { damSet = Object.assign({}, DAM_DEF); saveJSON(STORE_DAM, damSet); renderDam(); });
+INFO.damage = ["Quand sortir les dameuses", `<p>Chaque heure de la nuit reçoit une note de 0 à 100, à chaque altitude, d'après la prévision Open-Meteo
+  (meilleur modèle) et l'histoire des 3 derniers jours. Le créneau affiché est celui qui a la meilleure note moyenne sur la durée d'un
+  passage (réglable). Vert dès 70, orange dès 40, rouge en dessous.</p><ul>
+  <li><b>À éviter</b> : manteau trop mince, rafales au-dessus du maximum, pluie, fortes chutes en cours, neige trop humide (au-dessus de +2 °C).</li>
+  <li><b>Moins bien</b> : vent fort (70 % du maximum), neige en cours, neige humide (0,5 à 2 °C), brouillard, redoux dans les 6 h qui suivent,
+  neige déjà regelée très dure (à fraiser), neige très froide et sèche.</li>
+  <li><b>Bon moment</b> : regel après un redoux ou de la pluie (la neige humide qui regèle donne une piste dure), fin des chutes de neige.</li>
+  <li>Plus de 30 cm en 24 h : un damage de tassement est conseillé même pendant les chutes.</li></ul>
+  <p>C'est une aide : la sécurité (treuil, avalanches, visibilité) et la décision restent au chef de damage.</p>`];
+INFO.damSnow = ["Manteau neigeux (estimé)", `<p>Hauteur de neige et chutes prévues par le modèle Open-Meteo à chaque altitude, et état de la surface
+  déduit de la météo des dernières heures : fraîche (au moins 5 cm en 24 h), humide (au-dessus de +0,5 °C), regelée (redoux ou pluie
+  dans les 48 h), froide et sèche (sous −8 °C), sinon transformée.</p><p>Le modèle ne connaît ni la neige de culture ni le damage :
+  sa hauteur de neige est indicative.</p>`];
+
 const STORE_TAB = "neigeSB.onglet";
-const TABS = ["resume", "cal", "carte", "graphs", "tables", "hist", "reglages"];
-const NO_ALT_TABS = ["carte", "reglages", "hist"];   // onglets où le choix d'altitude ne sert pas (la carte et le temps de fonctionnement couvrent toutes les altitudes)
+const TABS = ["resume", "cal", "carte", "damage", "graphs", "tables", "hist", "reglages"];
+const NO_ALT_TABS = ["carte", "damage", "reglages", "hist"];   // onglets où le choix d'altitude ne sert pas (la carte et le temps de fonctionnement couvrent toutes les altitudes)
 let curTab = "resume";
 function showTab(t, scrollTop){
   if(!TABS.includes(t)) t = "resume";
@@ -4762,6 +5001,7 @@ function showTab(t, scrollTop){
   document.getElementById("altBox").classList.toggle("hidden", NO_ALT_TABS.includes(t));   // l'altitude ne sert pas ici
   if(t === "reglages") renderSimu();   // le simulateur est dans les Réglages
   if(t === "hist"){ renderHist(); histLoad(); }
+  if(t === "damage") damLoad(false);
   if(t === "graphs"){ document.getElementById("spagScroll").scrollLeft = spagScrollX;
     if(results && graphHour != null) pickHour(graphHour, null, true); }   // tous les graphiques montrent l'heure choisie
   if(scrollTop) scrollTo({top: 0});

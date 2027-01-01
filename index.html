@@ -4869,7 +4869,7 @@ async function damLoad(force){
 function damHours(h, times){
   const pos = new Map(h.time.map((t, i) => [t, i])), g = (k, i) => i == null || !h[k] ? null : h[k][i];
   return times.map(t => { const i = pos.get(t), T = g("temperature_2m", i), d = g("snow_depth", i);
-    return {t, T, rain: g("rain", i) || 0, sf: g("snowfall", i) || 0, depth: d == null ? null : d * 100, gust: g("wind_gusts_10m", i), vis: g("visibility", i)}; });
+    return {t, T, rain: g("rain", i), sf: g("snowfall", i), depth: d == null ? null : d * 100, gust: g("wind_gusts_10m", i), vis: g("visibility", i)}; });
 }
 const damSum = (H, k, a, b) => { let s = 0; for(let j = Math.max(0, a); j < Math.min(H.length, b); j++) s += H[j][k] || 0; return s; };
 const damMed = a => { const v = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); if(!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
@@ -4912,15 +4912,19 @@ function damCls(s){ return s == null ? "" : s >= DAM_OK ? "good" : s >= DAM_PE ?
 const DAM_LAB = {good: "Favorable", warn: "Possible", bad: "À éviter", "": "—"};
 const damCol = c => c ? `var(--${c})` : "var(--s0)";
 function damLabel(id){ const m = DET_MODELS.find(x => x.id === id); return m ? m.label : id; }
-// calcul commun : axe des heures, heures par modèle et par altitude (hauteur de neige manquante = médiane des autres modèles),
+// calcul commun : axe des heures, heures par modèle et par altitude (hauteur de neige, neige, pluie ou rafales que le modèle ne donne
+// pas = médiane des autres modèles à la même heure ; AROME HD ne donne ni neige ni pluie, ECMWF IA pas de rafales…),
 // note de chaque modèle (altitudes confondues) et note du domaine (modèles confondus)
 function damCompute(){
   if(damCalc && damCalc.data === damData && damCalc.set === JSON.stringify(damSet)) return damCalc;
   const times = [...new Set(damData.models.flatMap(m => m.pts[0].time))].sort(), nA = damPts().length;
   const MH = damData.models.map(m => ({id: m.id, H: m.pts.map(h => damHours(h, times))}));
   for(let a = 0; a < nA; a++) times.forEach((t, i) => {
-    const md = damMed(MH.map(m => m.H[a][i].depth)); if(md == null) return;
-    MH.forEach(m => { if(m.H[a][i].depth == null) m.H[a][i].depth = md; });
+    const live = MH.filter(m => m.H[a][i].T != null);
+    ["depth", "sf", "rain", "gust"].forEach(k => {
+      const md = damMed(live.map(m => m.H[a][i][k])); if(md == null) return;
+      live.forEach(m => { if(m.H[a][i][k] == null) m.H[a][i][k] = md; });
+    });
   });
   MH.forEach(m => { m.E = m.H.map(H => H.map((x, i) => damEval(H, i)));
     m.s = times.map((t, i) => { const v = m.E.map(E => E[i]).filter(Boolean); return v.length === nA ? v.reduce((t, e) => t + e.s, 0) / nA : null; }); });
@@ -4963,8 +4967,10 @@ function renderDamStatus(){
   const st = document.getElementById("damStatus"); if(!st) return;
   const age = damData ? Math.round((Date.now() - damData.t) / 60000) : null, N = DET_MODELS.length;
   st.innerHTML = damBusy ? `Chargement des modèles… ${damProg}` : damErr ? `<span style="color:var(--bad)">Échec : ${esc(damErr)}</span>${damData ? " — dernières prévisions gardées" : ""}`
-    : damData ? `${damData.models.length} modèles sur ${N} (Open-Meteo), ${age < 2 ? "à l'instant" : age < 60 ? `il y a ${age} min` : `il y a ${Math.round(age / 60)} h`}` +
-      (damData.fails && damData.fails.length ? `<br><small class="muted">Sans réponse : ${damData.fails.map(f => esc(damLabel(f.id))).join(", ")}</small>` : "") : "";
+    : damData ? (() => { const C = damCompute(), ok = C.MH.filter(m => m.s.some(x => x != null)), empty = C.MH.filter(m => !ok.includes(m));
+      return `${ok.length} modèles sur ${N} (Open-Meteo), ${age < 2 ? "à l'instant" : age < 60 ? `il y a ${age} min` : `il y a ${Math.round(age / 60)} h`}` +
+      (damData.fails && damData.fails.length ? `<br><small class="muted">Sans réponse : ${damData.fails.map(f => esc(damLabel(f.id))).join(", ")}</small>` : "") +
+      (empty.length ? `<br><small class="muted">Sans donnée pour ces points : ${empty.map(m => esc(damLabel(m.id))).join(", ")}</small>` : ""); })() : "";
 }
 function renderDam(){
   if(!document.getElementById("damStatus")) return;
@@ -4973,7 +4979,7 @@ function renderDam(){
   renderDamStatus();
   const nEl = document.getElementById("damNights"), sEl = document.getElementById("damSnow");
   if(!damData){ nEl.innerHTML = damBusy ? "" : `<p class="small muted">Pas encore de prévisions.</p>`; sEl.innerHTML = ""; return; }
-  const C = damCompute(), {times, MH, hour} = C, P = damPts();
+  const C = damCompute(), {times, MH: MH0, hour} = C, P = damPts(), MH = MH0.filter(m => m.s.some(x => x != null));   // modèles qui ont des données ici
   nEl.innerHTML = damNights(times).map(n => {
     const d0 = new Date(n.d + "T12:00:00Z"), lab = `${cap(DOW[d0.getUTCDay()])} ${d0.getUTCDate()} → ${DOW[(d0.getUTCDay() + 1) % 7]}`;
     const sc = n.hs.map(i => i < 0 || !hour[i] ? null : hour[i].s), nn = n.hs.map(i => i < 0 || !hour[i] ? 0 : hour[i].n);
@@ -5043,7 +5049,9 @@ document.getElementById("damReset").addEventListener("click", () => { damSet = O
 INFO.damage = ["Quand sortir les dameuses", `<p>Tous les modèles de la page (${DET_MODELS.length}) sont demandés aux 3 altitudes du domaine
   (${damPts().map(a => a.alt + " m").join(", ")}), avec les 3 derniers jours pour connaître l'histoire du manteau. Chaque heure reçoit
   une note de 0 à 100 par modèle et par altitude ; on fait la moyenne des altitudes (altitudes confondues), puis celle des modèles :
-  une seule note par heure pour tout le domaine. Les modèles à courte échéance (AROME, HARMONIE…) ne comptent que sur leurs premiers jours.</p>
+  une seule note par heure pour tout le domaine. Les modèles à courte échéance (AROME, HARMONIE…) ne comptent que sur leurs premiers jours.
+  Quand un modèle ne donne pas une grandeur (AROME HD : ni neige ni pluie ; ECMWF IA : pas de rafales ; plusieurs : pas de hauteur de neige),
+  on prend la médiane des autres modèles à la même heure.</p>
   <p>Le créneau affiché est celui qui a la meilleure note moyenne sur la durée d'un passage (réglable). Vert dès 70, orange dès 40,
   rouge en dessous. « 9/14 modèles favorables » : nombre de modèles dont la note du créneau atteint 70.</p><ul>
   <li><b>À éviter</b> : manteau trop mince, rafales au-dessus du maximum, pluie, fortes chutes en cours, neige trop humide (au-dessus de +2 °C).</li>
@@ -5056,7 +5064,7 @@ INFO.damage = ["Quand sortir les dameuses", `<p>Tous les modèles de la page (${
 INFO.damSnow = ["Manteau neigeux (estimé)", `<p>Pour chaque altitude, médiane des modèles : hauteur de neige et chutes des 24 et 72 dernières heures.
   État de la surface déduit de la météo des dernières heures, pour chaque modèle, puis celui donné par le plus de modèles :
   fraîche (au moins 5 cm en 24 h), humide (au-dessus de +0,5 °C), regelée (redoux ou pluie dans les 48 h), froide et sèche (sous −8 °C),
-  sinon transformée.</p><p>Quand un modèle ne donne pas la hauteur de neige, on prend la médiane des autres. Les modèles ne connaissent
+  sinon transformée.</p><p>Quand un modèle ne donne pas la hauteur de neige (ou la neige, la pluie), on prend la médiane des autres. Les modèles ne connaissent
   ni la neige de culture ni le damage : la hauteur est indicative.</p>`];
 
 const STORE_TAB = "neigeSB.onglet";
